@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-velora-background: var(--velora-background);
+  --color-velora-surface: var(--velora-surface);
+  --color-velora-surface-raised: var(--velora-surface-raised);
+  --color-velora-border: var(--velora-border);
+  --color-velora-foreground: var(--velora-foreground);
+  --color-velora-muted: var(--velora-muted);
+  --color-velora-gold: var(--velora-gold);
+  --color-velora-gold-text: var(--velora-gold-text);
+  --color-velora-success: var(--velora-success);
+  --color-velora-warning: var(--velora-warning);
+  --color-velora-danger: var(--velora-danger);
+  --color-velora-info: var(--velora-info);
+  --font-heading: "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --velora-background: #F5F2ED;
+  --velora-surface: #FFFDFA;
+  --velora-surface-raised: #ECE7DE;
+  --velora-border: #DDD6C9;
+  --velora-foreground: #22211F;
+  --velora-muted: #69665F;
+  --velora-gold: #C9A05C;
+  --velora-gold-text: #76572A;
+  --velora-success: #236a45;
+  --velora-warning: #805409;
+  --velora-danger: #a52d30;
+  --velora-info: #24578b;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --velora-background: #101114;
+  --velora-surface: #191A1F;
+  --velora-surface-raised: #222329;
+  --velora-border: #303136;
+  --velora-foreground: #F5F2ED;
+  --velora-muted: #9CA0AA;
+  --velora-gold: #C9A05C;
+  --velora-gold-text: #E8D4B0;
+  --velora-success: #8bd0a1;
+  --velora-warning: #e5bb70;
+  --velora-danger: #F5A1A1;
+  --velora-info: #9cc8ff;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; background: var(--velora-background); }
+body {
+  @apply bg-velora-background font-body text-velora-foreground;
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button, input, select, textarea { font: inherit; }
+button, a, select { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+a { color: inherit; }
+:focus-visible {
+  outline: 2px solid var(--velora-gold-text);
+  outline-offset: 3px;
+}
+::selection { color: #171614; background: #d9bd83; }
