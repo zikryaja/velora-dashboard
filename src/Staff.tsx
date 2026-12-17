@@ -2,7 +2,6 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type For
 import { createPortal } from 'react-dom';
 import { RoomMaster } from './RoomMaster';
 import { Accounts } from './Accounts';
-import { Cms } from './Cms';
 import { WalkInBooking } from './WalkInBooking';
 import { Reservations } from './Reservations';
 import { Reports } from './Reports';
@@ -18,7 +17,7 @@ const roles = {
   RECEPTIONIST: { route: '/reception/dashboard', id: 'Dashboard Resepsionis', en: 'Front Desk Dashboard', endpoint: 'reception' },
 } as const;
 type StaffUser = { displayName: string; role: keyof typeof roles; mustChangePassword: boolean };
-type StaffView = 'dashboard' | 'rooms' | 'accounts' | 'cms' | 'booking' | 'reservations' | 'reports' | 'guests' | 'settings' | 'audit' | 'facilities';
+type StaffView = 'dashboard' | 'rooms' | 'accounts' | 'booking' | 'reservations' | 'reports' | 'guests' | 'settings' | 'audit' | 'facilities';
 const pageCopy: Record<StaffView, { titleId: string; titleEn: string; descriptionId: string; descriptionEn: string; groupId: string; groupEn: string }> = {
   dashboard: { titleId: '', titleEn: '', descriptionId: 'Ringkasan operasional hotel untuk periode yang dipilih.', descriptionEn: 'Hotel operations overview for the selected period.', groupId: 'OPERASIONAL', groupEn: 'OPERATIONS' },
   reservations: { titleId: 'Booking', titleEn: 'Bookings', descriptionId: 'Cari reservasi dan tindak lanjuti status serta pembayarannya.', descriptionEn: 'Find reservations and review their status and payments.', groupId: 'OPERASIONAL', groupEn: 'OPERATIONS' },
@@ -27,13 +26,12 @@ const pageCopy: Record<StaffView, { titleId: string; titleEn: string; descriptio
   rooms: { titleId: 'Master Kamar', titleEn: 'Room inventory', descriptionId: 'Atur tipe kamar, unit, status, dan foto kamar.', descriptionEn: 'Manage room types, units, status, and room photos.', groupId: 'OPERASIONAL', groupEn: 'OPERATIONS' },
   booking: { titleId: 'Booking baru', titleEn: 'New booking', descriptionId: 'Buat reservasi walk-in dari ketersediaan terkini.', descriptionEn: 'Create a walk-in reservation from current availability.', groupId: 'OPERASIONAL', groupEn: 'OPERATIONS' },
   accounts: { titleId: 'Pengguna', titleEn: 'Accounts', descriptionId: 'Tambah akun staf dan atur akses sesuai perannya.', descriptionEn: 'Add staff accounts and assign their role-based access.', groupId: 'PENGELOLAAN', groupEn: 'MANAGEMENT' },
-  cms: { titleId: 'Kelola Website', titleEn: 'Website content', descriptionId: 'Atur konten yang ditampilkan pada website Velora.', descriptionEn: 'Manage the content shown on the Velora website.', groupId: 'PENGELOLAAN', groupEn: 'MANAGEMENT' },
   facilities: { titleId: 'Fasilitas', titleEn: 'Facilities', descriptionId: 'Kelola informasi fasilitas untuk calon tamu.', descriptionEn: 'Manage facility information for prospective guests.', groupId: 'PENGELOLAAN', groupEn: 'MANAGEMENT' },
   settings: { titleId: 'Pengaturan', titleEn: 'Settings', descriptionId: 'Kelola profil hotel dan kebijakan operasional.', descriptionEn: 'Manage hotel profile and operating policies.', groupId: 'PENGELOLAAN', groupEn: 'MANAGEMENT' },
   audit: { titleId: 'Audit log', titleEn: 'Audit log', descriptionId: 'Telusuri perubahan dan aktivitas yang tercatat.', descriptionEn: 'Review recorded changes and staff activity.', groupId: 'PENGELOLAAN', groupEn: 'MANAGEMENT' },
 };
 type DailySummary = {
-  date: string; timezone: string; currency: string; bookingsCreated: number;
+  date: string; endDate: string; timezone: string; currency: string; bookingsCreated: number;
   activeRooms: number; guestsOnNewBookings: number; netPostedReceipts: string; occupancyPercent: number | null;
   scheduledArrivals: number; scheduledDepartures: number; actualCheckIns: number; actualCheckOuts: number;
   soldRoomNights: number; sellableRoomNights: number;
@@ -43,19 +41,16 @@ type DailySummary = {
 };
 
 type ReportRow = Record<string, string | number | null>;
-function dayOffset(value: string, offset: number) {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
-}
 
 function DashboardMetrics({ english, role, onNavigate }: {
   english: boolean; role: StaffUser['role']; onNavigate: (view: 'booking' | 'reservations') => void;
 }) {
   const [data, setData] = useState<DailySummary | null>(null);
   const [date, setDate] = useState('');
+  const [month, setMonth] = useState('');
+  const [monthly, setMonthly] = useState(false);
   const [trend, setTrend] = useState<ReportRow[]>([]);
   const [trendLoading, setTrendLoading] = useState(false);
-  const [periodTotals, setPeriodTotals] = useState<ReportRow | null>(null);
   const [failed, setFailed] = useState(false);
   const [trendFailed, setTrendFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -66,13 +61,15 @@ function DashboardMetrics({ english, role, onNavigate }: {
     setData(null);
     setTrend([]);
     setTrendLoading(role !== 'RECEPTIONIST');
-    setPeriodTotals(null);
     setFailed(false);
     setTrendFailed(false);
     async function load() {
       let summary: DailySummary;
       try {
-        const response = await fetch('/api/v1/dashboard/summary' + (date ? '?date=' + encodeURIComponent(date) : ''), { signal: controller.signal });
+        const query = new URLSearchParams();
+        if (monthly && month) query.set('month', month);
+        if (!monthly && date) query.set('date', date);
+        const response = await fetch('/api/v1/dashboard/summary?' + query, { signal: controller.signal });
         if (!response.ok) throw new Error();
         const result = await response.json();
         if (controller.signal.aborted) return;
@@ -87,15 +84,13 @@ function DashboardMetrics({ english, role, onNavigate }: {
       }
       if (role === 'RECEPTIONIST') return;
       try {
-        const end = summary.date;
-        const start = role === 'ADMIN' ? `${end.slice(0, 7)}-01` : dayOffset(end, -6);
-        const query = new URLSearchParams({ start, end });
+        const end = summary.endDate ?? summary.date;
+        const query = new URLSearchParams({ start: summary.date, end });
         const reportResponse = await fetch(`/api/v1/reports/daily?${query}`, { signal: controller.signal });
         if (!reportResponse.ok) throw new Error();
         const report = await reportResponse.json();
         if (!controller.signal.aborted) {
           setTrend(report.data);
-          setPeriodTotals(report.meta.totals);
           setTrendLoading(false);
         }
       } catch {
@@ -107,7 +102,7 @@ function DashboardMetrics({ english, role, onNavigate }: {
     }
     void load();
     return () => controller.abort();
-  }, [date, retry, role]);
+  }, [date, month, monthly, retry, role]);
 
   const locale = english ? 'en-ID' : 'id-ID';
   const number = new Intl.NumberFormat(locale);
@@ -115,10 +110,10 @@ function DashboardMetrics({ english, role, onNavigate }: {
     style: 'currency', currency: data?.currency ?? 'IDR', maximumFractionDigits: 0,
   }).format(Number(amount));
   const metrics: [string, string, string][] = role === 'ADMIN' ? [
-    [t('Booking periode ini', 'Bookings this period'), 'bookings', periodTotals ? number.format(Number(periodTotals.bookingsCreated ?? 0)) : '—'],
-    [t('Total kamar', 'Total rooms'), 'rooms', data ? number.format(data.activeRooms) : '—'],
-    [t('Tamu periode ini', 'Guests this period'), 'guests', periodTotals ? number.format(Number(periodTotals.guestsBooked ?? 0)) : '—'],
-    [t('Kas bersih periode ini', 'Net receipts this period'), 'payments', money(periodTotals?.receipts)],
+    [t('Booking periode ini', 'Bookings this period'), 'bookings', data ? number.format(data.bookingsCreated) : '—'],
+    [monthly ? t('Kamar aktif akhir bulan', 'Active rooms at month end') : t('Total kamar', 'Total rooms'), 'rooms', data ? number.format(data.activeRooms) : '—'],
+    [t('Tamu periode ini', 'Guests this period'), 'guests', data ? number.format(data.guestsOnNewBookings) : '—'],
+    [t('Kas bersih periode ini', 'Net receipts this period'), 'payments', money(data?.netPostedReceipts)],
   ] : role === 'MANAGER' ? [
     [t('Booking dibuat', 'Bookings created'), 'bookings', data ? number.format(data.bookingsCreated) : '—'],
     [t('Kedatangan terjadwal', 'Scheduled arrivals'), 'arrivals', data ? number.format(data.scheduledArrivals) : '—'],
@@ -146,12 +141,26 @@ function DashboardMetrics({ english, role, onNavigate }: {
 
   return <section className="staff-dashboard-content space-y-3" data-role={role.toLowerCase()} aria-label={t('Ringkasan operasional', 'Operations overview')}>
     <div className="staff-welcome"><div><p className="staff-welcome-kicker">VELORA · {t('MANAJEMEN HOTEL', 'HOTEL MANAGEMENT')}</p><h2>{t('Selamat datang di Velora', 'Welcome to Velora')}</h2><p>{t('Pantau reservasi, kamar, dan aktivitas hotel dalam satu tempat.', 'Review reservations, rooms, and hotel activity in one place.')}</p></div></div>
-    <div className="staff-dashboard-toolbar"><label className="staff-date-filter">
-      {t('Tanggal hotel', 'Hotel date')}
-      <input className="min-h-11 rounded-lg border border-velora-border bg-velora-surface px-3"
-        type="date" value={date || data?.date || ''} onChange={event => setDate(event.target.value)} />
-      {data && <span className="text-sm">{data.timezone}{role === 'ADMIN' ? t(' · bulan berjalan', ' · month to date') : ''}</span>}
-    </label>
+    <div className="staff-dashboard-toolbar"><div className="flex flex-wrap items-end gap-3">
+      <label className="staff-date-filter">{t('Periode', 'Period')}
+        <select className="min-h-11 rounded-lg border border-velora-border bg-velora-surface px-3" value={monthly ? 'month' : 'date'} disabled={!data && !date && !month}
+          onChange={event => {
+            const byMonth = event.target.value === 'month';
+            if (byMonth && !month) setMonth((date || data?.date || '').slice(0, 7));
+            if (!byMonth && !date && data) setDate(data.date);
+            setMonthly(byMonth);
+          }}>
+          <option value="date">{t('Per tanggal', 'By date')}</option>
+          <option value="month">{t('Per bulan', 'By month')}</option>
+        </select>
+      </label>
+      <label className="staff-date-filter">{monthly ? t('Bulan hotel', 'Hotel month') : t('Tanggal hotel', 'Hotel date')}
+        <input className="min-h-11 rounded-lg border border-velora-border bg-velora-surface px-3"
+          type={monthly ? 'month' : 'date'} value={monthly ? month : date || data?.date || ''}
+          onChange={event => { if (event.target.value) { if (monthly) setMonth(event.target.value); else setDate(event.target.value); } }} />
+      </label>
+      {data && <span className="text-sm">{data.timezone}</span>}
+    </div>
     {role === 'ADMIN' && <div className="staff-dashboard-actions">
       <button className="staff-action-primary" onClick={() => onNavigate('booking')}>{t('Booking baru', 'New booking')}<span aria-hidden="true">↗</span></button>
       <button className="staff-action-secondary" onClick={() => onNavigate('reservations')}>{t('Kelola booking', 'Manage bookings')}</button>
@@ -168,19 +177,19 @@ function DashboardMetrics({ english, role, onNavigate }: {
     </div>}
       {role === 'RECEPTIONIST' ? <div className="staff-panels staff-frontdesk-panels">
       {([
-        [t('Kedatangan hari ini', 'Today’s arrivals'), data?.arrivalBookings ?? []],
-        [t('Keberangkatan hari ini', 'Today’s departures'), data?.departureBookings ?? []],
-        ] as const).map(([title, bookings]) => <article className="staff-card staff-summary staff-frontdesk-list" key={title}><h2>{title}</h2>{bookings.length ? <div className="overflow-x-auto"><table className="staff-arrivals-table"><thead><tr><th>{t('Booking', 'Booking')}</th><th>{t('Tanggal', 'Dates')}</th><th>{t('Tamu', 'Guests')}</th><th>{t('Status', 'Status')}</th></tr></thead><tbody>{bookings.map(item => <tr key={item.bookingCode}><th scope="row">{item.bookingCode}</th><td>{item.checkInDate} – {item.checkOutDate}</td><td>{number.format(item.guestCount)}</td><td><span className="staff-status">{item.status.replaceAll('_', ' ')}</span></td></tr>)}</tbody></table></div> : <p className="staff-empty-inline">{t('Tidak ada data untuk tanggal ini.', 'No records for this date.')}</p>}</article>)}
+        [t('Kedatangan terjadwal', 'Scheduled arrivals'), data?.arrivalBookings ?? []],
+        [t('Keberangkatan terjadwal', 'Scheduled departures'), data?.departureBookings ?? []],
+        ] as const).map(([title, bookings]) => <article className="staff-card staff-summary staff-frontdesk-list" key={title}><h2>{title}</h2>{bookings.length ? <div className="overflow-x-auto"><table className="staff-arrivals-table"><thead><tr><th>{t('Booking', 'Booking')}</th><th>{t('Tanggal', 'Dates')}</th><th>{t('Tamu', 'Guests')}</th><th>{t('Status', 'Status')}</th></tr></thead><tbody>{bookings.map(item => <tr key={item.bookingCode}><th scope="row">{item.bookingCode}</th><td>{item.checkInDate} – {item.checkOutDate}</td><td>{number.format(item.guestCount)}</td><td><span className="staff-status">{item.status.replaceAll('_', ' ')}</span></td></tr>)}</tbody></table></div> : <p className="staff-empty-inline">{t('Tidak ada data untuk periode ini.', 'No records for this period.')}</p>}</article>)}
     </div> : <div className="staff-panels">
-      <article className="staff-card staff-summary staff-trend-chart"><div className="staff-panel-heading"><h2>{t('Tren booking', 'Booking trend')}</h2><span>{role === 'ADMIN' ? t('Bulan berjalan', 'Month to date') : t('7 hari', '7 days')}</span></div>
+      <article className="staff-card staff-summary staff-trend-chart"><div className="staff-panel-heading"><h2>{t('Tren booking', 'Booking trend')}</h2><span>{monthly ? t('Per bulan', 'By month') : t('Per tanggal', 'By date')}</span></div>
         {trendFailed && <p role="status">{t('Tren tidak dapat dimuat.', 'Trend unavailable.')}</p>}
         {!trendFailed && trendLoading && !failed && <p className="staff-empty-inline" role="status">{t('Memuat tren…', 'Loading trend…')}</p>}
         {!trendFailed && !trendLoading && !trend.length && !failed && <p className="staff-empty-inline" role="status">{t('Belum ada booking pada periode ini.', 'No bookings in this period yet.')}</p>}
         {trend.length > 0 && <><svg className="staff-trend-svg" viewBox="0 0 600 160" role="img" aria-label={t('Grafik booking per hari', 'Bookings by day chart')}><path className="staff-chart-grid" d="M12 33 H588 M12 70 H588 M12 107 H588 M12 145 H588" /><polyline points={points} fill="none" stroke="var(--velora-gold)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />{chartValues.map((value, index) => <circle key={index} cx={12 + (chartValues.length > 1 ? index * 576 / (chartValues.length - 1) : 288)} cy={144 - value / chartMax * 112} r="4" fill="var(--velora-gold)" />)}</svg><div className="staff-chart-range"><span>{trend[0]?.date}</span><span>{trend.at(-1)?.date}</span></div></>}
       </article>
       <article className="staff-card staff-summary"><h2>{t('Okupansi kamar', 'Room occupancy')}</h2>{data && data.occupancyPercent != null ? <div className="flex items-center gap-3"><svg className="h-28 w-28 shrink-0" viewBox="0 0 100 100" role="img" aria-label={`${number.format(data.occupancyPercent)}% ${t('okupansi tercatat', 'recorded occupancy')}`}><circle cx="50" cy="50" r="42" fill="none" stroke="var(--velora-border)" strokeWidth="10" /><circle cx="50" cy="50" r="42" fill="none" stroke="var(--velora-gold)" strokeWidth="10" strokeDasharray={`${circumference * occupiedPercent / 100} ${circumference}`} transform="rotate(-90 50 50)" /><text x="50" y="54" textAnchor="middle" fill="var(--velora-foreground)" fontSize="16" fontWeight="600">{number.format(data.occupancyPercent)}%</text></svg><p className="text-sm">{number.format(data.soldRoomNights)} / {number.format(data.sellableRoomNights)} {t('malam kamar tercatat terjual', 'room nights recorded as sold')}</p></div> : <p className="mt-3 text-sm text-velora-muted">{t('Belum ada malam kamar tercatat.', 'No room nights recorded.')}</p>}</article>
-      <article className="staff-card staff-summary"><h2>{t('Kedatangan tanggal ini', 'Arrivals on this date')}</h2>{data?.arrivalBookings.length ? <ul className="mt-3 space-y-2">{data.arrivalBookings.map(item => <li className="flex flex-wrap justify-between gap-2 border-t border-velora-border pt-2" key={item.bookingCode}><span>{item.bookingCode}</span><span>{item.status.replaceAll('_', ' ')}</span></li>)}</ul> : <p className="mt-3 text-sm text-velora-muted">{t('Tidak ada kedatangan terjadwal.', 'No scheduled arrivals.')}</p>}</article>
-      <article className="staff-card staff-summary"><h2>{t('Aktivitas terbaru', 'Recent activity')}</h2>{activities.length ? <ul className="mt-3 space-y-2">{activities.map((item, index) => <li className="flex flex-wrap justify-between gap-2 border-t border-velora-border pt-2" key={`${item.bookingCode}-${item.type}-${index}`}><span>{activityText(item.type)} · {item.bookingCode}</span><time className="text-xs text-velora-muted" dateTime={item.occurredAt}>{new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', timeZone: data?.timezone }).format(new Date(item.occurredAt))}</time></li>)}</ul> : <p className="mt-3 text-sm text-velora-muted">{t('Belum ada aktivitas pada tanggal ini.', 'No activity on this date.')}</p>}</article>
+      <article className="staff-card staff-summary"><h2>{t('Kedatangan periode ini', 'Arrivals this period')}</h2>{data?.arrivalBookings.length ? <ul className="mt-3 space-y-2">{data.arrivalBookings.map(item => <li className="flex flex-wrap justify-between gap-2 border-t border-velora-border pt-2" key={item.bookingCode}><span>{item.bookingCode}</span><span>{item.status.replaceAll('_', ' ')}</span></li>)}</ul> : <p className="mt-3 text-sm text-velora-muted">{t('Tidak ada kedatangan terjadwal.', 'No scheduled arrivals.')}</p>}</article>
+      <article className="staff-card staff-summary"><h2>{t('Aktivitas terbaru', 'Recent activity')}</h2>{activities.length ? <ul className="mt-3 space-y-2">{activities.map((item, index) => <li className="flex flex-wrap justify-between gap-2 border-t border-velora-border pt-2" key={`${item.bookingCode}-${item.type}-${index}`}><span>{activityText(item.type)} · {item.bookingCode}</span><time className="text-xs text-velora-muted" dateTime={item.occurredAt}>{new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: data?.timezone }).format(new Date(item.occurredAt))}</time></li>)}</ul> : <p className="mt-3 text-sm text-velora-muted">{t('Belum ada aktivitas pada periode ini.', 'No activity in this period.')}</p>}</article>
     </div>}
   </section>;
 }
@@ -258,7 +267,6 @@ function NavGlyph({ name, className = 'staff-nav-icon' }: { name: string; classN
     reports: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,
     newBooking: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M12 13v5M9.5 15.5h5" /></>,
     accounts: <><circle cx="9" cy="8" r="3" /><path d="M3 20v-1a6 6 0 0 1 12 0v1M18 8h4M20 6v4" /></>,
-    website: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" /></>,
     facilities: <><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h.01M15 10h.01M9 14h.01M15 14h.01M10 21v-4h4v4" /></>,
     settings: <><circle cx="12" cy="12" r="3" /><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4L7.3 15a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1-.1 2Z" /></>,
     audit: <><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" /></>,
@@ -518,7 +526,6 @@ export function Staff({ english, preferences }: Props) {
           {user.role === 'ADMIN' && !user.mustChangePassword && <div className="staff-nav-group">
             <span className="staff-nav-label">{t('PENGELOLAAN', 'MANAGEMENT')}</span>
             <NavItem icon="accounts" active={view === 'accounts'} onClick={() => setView('accounts')}>{t('Pengguna', 'Accounts')}</NavItem>
-            <NavItem icon="website" active={view === 'cms'} onClick={() => setView('cms')}>{t('Kelola Website', 'Website content')}</NavItem>
             <NavItem icon="facilities" active={view === 'facilities'} onClick={() => setView('facilities')}>{t('Fasilitas', 'Facilities')}</NavItem>
             <NavItem icon="settings" active={view === 'settings'} onClick={() => setView('settings')}>{t('Pengaturan', 'Settings')}</NavItem>
             <NavItem icon="audit" active={view === 'audit'} onClick={() => setView('audit')}>{t('Audit log', 'Audit log')}</NavItem>
@@ -548,10 +555,9 @@ export function Staff({ english, preferences }: Props) {
           <Guests english={english} isAdmin={user.role === 'ADMIN'} /> : view === 'reports' && (user.role === 'ADMIN' || user.role === 'MANAGER') && !user.mustChangePassword ?
           <Reports english={english} /> : view === 'reservations' && !user.mustChangePassword ?
           <Reservations english={english} role={user.role} /> : view === 'booking' && (user.role === 'ADMIN' || user.role === 'RECEPTIONIST') && !user.mustChangePassword ?
-          <WalkInBooking english={english} /> : view === 'cms' && user.role === 'ADMIN' && !user.mustChangePassword ?
-          <Cms english={english} /> : view === 'accounts' && user.role === 'ADMIN' && !user.mustChangePassword ?
+          <WalkInBooking english={english} /> : view === 'accounts' && user.role === 'ADMIN' && !user.mustChangePassword ?
           <Accounts english={english} /> : view === 'rooms' && !user.mustChangePassword ?
-          <RoomMaster english={english} canEdit={user.role === 'ADMIN'} /> : <>
+          <RoomMaster english={english} canEdit={user.role === 'ADMIN'} canCompleteCleaning={user.role === 'ADMIN' || user.role === 'RECEPTIONIST'} /> : <>
         <DashboardMetrics english={english} role={user.role} onNavigate={setView} />
         </>}
       </main>

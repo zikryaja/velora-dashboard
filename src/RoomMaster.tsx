@@ -1,3 +1,4 @@
+import { TranslateFormFields } from './TranslateFormFields';
 import { useEffect, useState, type FormEvent } from 'react';
 
 type RoomType = {
@@ -5,7 +6,7 @@ type RoomType = {
   baseRate: string; capacity: number; sizeM2: number | null; published: boolean; active: boolean;
 };
 type Room = {
-  id: string; number: string; floor: number; physicalStatus: string; retiredAt: string | null;
+  id: string; number: string; floor: number; physicalStatus: string; retiredAt: string | null; version: number;
   roomType: Pick<RoomType, 'id' | 'nameId' | 'nameEn'> & {
     roomImageByRoomType: { mediaId: string; altId: string; altEn: string }[];
   };
@@ -121,6 +122,7 @@ function RoomTypeGallery({ roomTypeId, english, onClose }: { roomTypeId: string;
       <div className="grid gap-2 sm:grid-cols-2">
         <label className="grid gap-1">{t('Teks alternatif Indonesia', 'Indonesian alternative text')}<input className={input} name="altId" maxLength={240} required defaultValue={image.altId} /></label>
         <label className="grid gap-1">{t('Teks alternatif Inggris', 'English alternative text')}<input className={input} name="altEn" maxLength={240} required defaultValue={image.altEn} /></label>
+        <TranslateFormFields english={english} disabled={busy} className="sm:col-span-2" fields={[{ source: 'altId', target: 'altEn' }]} />
         <label className="grid gap-1">{t('Urutan', 'Position')}<input className={input} name="position" type="number" min="0" max="1000" required defaultValue={image.position} /></label>
         <p className="self-end text-xs text-velora-muted">{image.media.width}×{image.media.height} · {Math.ceil(image.media.byteSize / 1024)} KB<br />MD5: {image.media.md5Checksum}</p>
       </div>
@@ -130,6 +132,7 @@ function RoomTypeGallery({ roomTypeId, english, onClose }: { roomTypeId: string;
       <label className="grid gap-1 sm:col-span-2">{t('Pilih JPEG, PNG, atau WebP (maks. 5 MB)', 'Choose JPEG, PNG, or WebP (max 5 MB)')}<input className={input} name="file" type="file" accept="image/jpeg,image/png,image/webp" required disabled={busy} /></label>
       <label className="grid gap-1">{t('Teks alternatif Indonesia', 'Indonesian alternative text')}<input className={input} name="altId" maxLength={240} required disabled={busy} /></label>
       <label className="grid gap-1">{t('Teks alternatif Inggris', 'English alternative text')}<input className={input} name="altEn" maxLength={240} required disabled={busy} /></label>
+      <TranslateFormFields english={english} disabled={busy} className="sm:col-span-2" fields={[{ source: 'altId', target: 'altEn' }]} />
       <div className="sm:col-span-2"><button className={button + ' bg-velora-gold text-[#151515]'} disabled={busy}>{busy ? t('Mengunggah dan memproses…', 'Uploading and processing…') : t('Unggah foto', 'Upload photo')}</button></div>
     </form>}
   </section>;
@@ -209,12 +212,21 @@ function RoomTypeEditor({ type, english, busy, onSave, onCancel }: {
       setError(t('Nama kamar harus menghasilkan slug yang valid.', 'The room type name must produce a valid slug.'));
       return;
     }
+    const rate = baseRate.trim();
+    // Three-digit groups are Indonesia's thousands separators. Keep API decimals intact.
+    const normalizedRate = /^\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(rate)
+      ? rate.replace(/\./g, '').replace(',', '.')
+      : rate.replace(',', '.');
+    if (!/^\d{1,12}(?:\.\d{1,2})?$/.test(normalizedRate) || Number(normalizedRate) <= 0) {
+      setError(t('Tarif harus lebih dari Rp0. Contoh: 650000 atau 650.000.', 'Enter a rate above IDR 0, for example 650000 or 650.000.'));
+      return;
+    }
     setError(null);
     onSave({
       slug: nextSlug, nameId: nameId.trim(), nameEn: nameEn.trim(),
       descriptionId: descriptionId.trim(), descriptionEn: descriptionEn.trim(),
       capacity: Number(capacity), sizeM2: sizeM2 ? Number(sizeM2) : null,
-      baseRate: baseRate.trim(), published,
+      baseRate: normalizedRate, published,
     });
   }
 
@@ -222,7 +234,7 @@ function RoomTypeEditor({ type, english, busy, onSave, onCancel }: {
     <h2 className="sm:col-span-2 font-heading text-xl">{type ? t('Edit tipe kamar', 'Edit room type') : t('Tambah tipe kamar', 'Add room type')}</h2>
     <p className="sm:col-span-2 -mt-2 text-sm text-velora-muted">{t('Isi data kamar dalam Bahasa Indonesia. Slug dibuat otomatis.', 'Enter the room details in Indonesian. The slug is generated automatically.')}</p>
     <label className="grid gap-1">{t('Nama tipe kamar (Indonesia)', 'Room type name (Indonesian)')}<input className={fieldClass} name="nameId" maxLength={120} required value={nameId} disabled={busy || translating} onChange={event => { const value = event.target.value; setNameId(value); if (!type) setSlug(roomTypeSlug(value)); }} /></label>
-    <label className="grid gap-1">{t('Tarif per malam (IDR)', 'Nightly rate (IDR)')}<input className={fieldClass} name="baseRate" inputMode="decimal" maxLength={15} required value={baseRate} disabled={busy || translating} onChange={event => setBaseRate(event.target.value)} /></label>
+    <label className="grid gap-1">{t('Tarif per malam (IDR)', 'Nightly rate (IDR)')}<input className={fieldClass} name="baseRate" inputMode="decimal" maxLength={18} required value={baseRate} disabled={busy || translating} onChange={event => setBaseRate(event.target.value)} /></label>
     <p className="sm:col-span-2 -mt-1 text-xs text-velora-muted">{t('Slug otomatis', 'Automatic slug')}: <code>{slug || '—'}</code></p>
     <label className="sm:col-span-2 grid gap-1">{t('Deskripsi Indonesia', 'Indonesian description')}<textarea className={fieldClass + ' py-2'} name="descriptionId" maxLength={5000} rows={3} value={descriptionId} disabled={busy || translating} onChange={event => setDescriptionId(event.target.value)} /></label>
     <label className="grid gap-1">{t('Kapasitas (tamu)', 'Capacity (guests)')}<input className={fieldClass} type="number" name="capacity" min="1" max="30" required value={capacity} disabled={busy || translating} onChange={event => setCapacity(event.target.value)} /></label>
@@ -251,7 +263,9 @@ function RoomTypeEditor({ type, english, busy, onSave, onCancel }: {
   </form>;
 }
 
-export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: boolean }) {
+export function RoomMaster({ english, canEdit, canCompleteCleaning }: {
+  english: boolean; canEdit: boolean; canCompleteCleaning: boolean;
+}) {
   const t = (id: string, en: string) => english ? en : id;
   const [section, setSection] = useState<'rooms' | 'room-types'>('rooms');
   const [rows, setRows] = useState<{ rooms: Room[]; types: RoomType[] }>({ rooms: [], types: [] });
@@ -300,6 +314,8 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
   }, [section, page, revision, canEdit]);
 
   const current = section === 'rooms' ? rows.rooms : rows.types;
+  const showActions = canEdit || (section === 'rooms' && canCompleteCleaning);
+  const [cleanedRoom, setCleanedRoom] = useState('');
   const room = editing && editing !== 'new' && 'roomType' in editing ? editing : null;
   const type = editing && editing !== 'new' && 'slug' in editing ? editing : null;
   const availableTypes = rows.types.filter(item => item.active);
@@ -332,6 +348,30 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
     }
   }
 
+  async function completeCleaning(room: Room) {
+    if (!canCompleteCleaning || busy || room.physicalStatus !== 'CLEANING' || room.retiredAt) return;
+    setBusy(true);
+    setError(null);
+    setCleanedRoom('');
+    try {
+      const response = await fetch('/api/v1/rooms/' + encodeURIComponent(room.id) + '/condition', {
+        method: 'PATCH', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ physicalStatus: 'READY', version: room.version, reason: 'Cleaning completed' }),
+      });
+      if (!response.ok) {
+        setError(response.status === 409 ? 'conflict' : 'mutation');
+        return;
+      }
+      setCleanedRoom(room.number);
+      setRevision(value => value + 1);
+    } catch {
+      setError('mutation');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -346,6 +386,7 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
 
   return (
     <section className="staff-page staff-page-rooms">
+      {cleanedRoom && <p role="status">{t(`Kamar ${cleanedRoom} sudah siap digunakan.`, `Room ${cleanedRoom} is ready for use.`)}</p>}
       <div className="staff-page-toolbar">
         <div className="staff-segmented-control">
         {(['rooms', 'room-types'] as const).map(item => (
@@ -364,7 +405,6 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
         <button className={buttonClass} onClick={() => setRevision(value => value + 1)}>{t('Coba lagi', 'Retry')}</button>}</p>}
       {editing && canEdit && section === 'rooms' && (
         <form className="staff-editor-panel grid gap-3 sm:grid-cols-2" key={editing === 'new' ? section : editing.id} onSubmit={save}>
-          {section === 'rooms' ? <>
             <label className="grid gap-1">{t('Nomor kamar', 'Room number')}<input className={fieldClass} name="number" maxLength={20} required defaultValue={room?.number} /></label>
             <label className="grid gap-1">{t('Lantai', 'Floor')}<input className={fieldClass} type="number" name="floor" min={-10} max={200} required defaultValue={room?.floor} /></label>
             <label className="grid gap-1">{t('Tipe kamar', 'Room type')}
@@ -372,17 +412,6 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
                 {availableTypes.map(item => <option key={item.id} value={item.id}>{english ? item.nameEn : item.nameId}</option>)}
               </select>
             </label>
-          </> : <>
-            <label className="grid gap-1">Slug<input className={fieldClass} name="slug" maxLength={100} required defaultValue={type?.slug} /></label>
-            <label className="grid gap-1">{t('Tarif per malam (IDR)', 'Nightly rate (IDR)')}<input className={fieldClass} name="baseRate" inputMode="decimal" maxLength={15} required defaultValue={type?.baseRate} /></label>
-            <label className="grid gap-1">{t('Nama Indonesia', 'Indonesian name')}<input className={fieldClass} name="nameId" maxLength={120} required defaultValue={type?.nameId} /></label>
-            <label className="grid gap-1">{t('Nama Inggris', 'English name')}<input className={fieldClass} name="nameEn" maxLength={120} required defaultValue={type?.nameEn} /></label>
-            <label className="grid gap-1">{t('Deskripsi Indonesia', 'Indonesian description')}<textarea className={fieldClass} name="descriptionId" maxLength={5000} defaultValue={type?.descriptionId} /></label>
-            <label className="grid gap-1">{t('Deskripsi Inggris', 'English description')}<textarea className={fieldClass} name="descriptionEn" maxLength={5000} defaultValue={type?.descriptionEn} /></label>
-            <label className="grid gap-1">{t('Kapasitas', 'Capacity')}<input className={fieldClass} type="number" name="capacity" min={1} max={30} required defaultValue={type?.capacity} /></label>
-            <label className="grid gap-1">{t('Luas (m²)', 'Area (m²)')}<input className={fieldClass} type="number" name="sizeM2" min={1} max={10000} defaultValue={type?.sizeM2 ?? undefined} /></label>
-            <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="published" defaultChecked={type?.published} />{t('Tampilkan di katalog publik', 'Show in public catalog')}</label>
-          </>}
           <div className="flex gap-2 sm:col-span-2">
             <button className={buttonClass + ' bg-velora-gold text-[#151515]'} disabled={busy}>{t('Simpan', 'Save')}</button>
             <button className={buttonClass} type="button" disabled={busy} onClick={() => setEditing(null)}>{t('Batal', 'Cancel')}</button>
@@ -403,7 +432,7 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
               <th className="p-2">{section === 'rooms' ? t('Kamar', 'Room') : t('Tipe kamar', 'Room type')}</th>
               <th className="p-2">{section === 'rooms' ? t('Lantai', 'Floor') : t('Tarif per malam', 'Nightly rate')}</th>
               <th className="p-2">{t('Status', 'Status')}</th>
-              {canEdit && <th className="p-2">{t('Aksi', 'Actions')}</th>}
+              {showActions && <th className="p-2">{t('Aksi', 'Actions')}</th>}
             </tr></thead>
             <tbody>{current.map(item => {
               const inactive = 'roomType' in item ? Boolean(item.retiredAt) : !item.active;
@@ -415,10 +444,14 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
                 </span> : name}</th>
                 <td className="p-2">{'roomType' in item ? item.floor : new Intl.NumberFormat(english ? 'en-ID' : 'id-ID', { style: 'currency', currency: 'IDR' }).format(Number(item.baseRate))}</td>
                 <td className="p-2">{inactive ? t('Nonaktif', 'Inactive') : 'roomType' in item ? statuses[item.physicalStatus]?.[english ? 1 : 0] ?? item.physicalStatus : item.published ? t('Publik', 'Published') : t('Internal', 'Internal')}</td>
-                {canEdit && <td className="p-2">{!inactive && <div className="flex flex-wrap gap-2">
+                {showActions && <td className="p-2">{!inactive && <div className="flex flex-wrap gap-2">
+                  {canCompleteCleaning && 'roomType' in item && item.physicalStatus === 'CLEANING' &&
+                    <button type="button" className={buttonClass} disabled={busy} onClick={() => void completeCleaning(item)}>{t('Selesai dibersihkan', 'Complete cleaning')}</button>}
+                  {canEdit && <>
                   {!('roomType' in item) && <button className={buttonClass} disabled={busy} onClick={() => { setGalleryId(item.id); setEditing(null); setConfirming(null); }}>{t('Foto', 'Photos')}</button>}
                   <button className={buttonClass} aria-label={`${t('Edit', 'Edit')} ${name}`} disabled={busy} onClick={() => { setEditing(item); setConfirming(null); setError(null); }}>{t('Edit', 'Edit')}</button>
                   <button className={buttonClass} aria-label={`${t('Nonaktifkan', 'Deactivate')} ${name}`} disabled={busy} onClick={() => { setConfirming(item); setEditing(null); setError(null); }}>{t('Nonaktifkan', 'Deactivate')}</button>
+                  </>}
                 </div>}</td>}
               </tr>;
             })}</tbody>

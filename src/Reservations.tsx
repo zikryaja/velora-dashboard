@@ -41,6 +41,7 @@ export function Reservations({ english, role }: { english: boolean; role: 'ADMIN
   const [detailLoading, setDetailLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [transferReceived, setTransferReceived] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'TRANSFER'>('CASH');
@@ -97,6 +98,7 @@ export function Reservations({ english, role }: { english: boolean; role: 'ADMIN
 
   useEffect(() => {
     paymentAttempt.current = null;
+    setActionError('');
     setPaymentMethod('CASH');
     setTransferReceived(false);
   }, [selectedId]);
@@ -108,6 +110,7 @@ export function Reservations({ english, role }: { english: boolean; role: 'ADMIN
   function refresh(message = '') {
     setNotice(message);
     setError('');
+    setActionError('');
     setRevision(value => value + 1);
   }
 
@@ -115,6 +118,7 @@ export function Reservations({ english, role }: { english: boolean; role: 'ADMIN
     if (busy) return 'rejected';
     setBusy(true);
     setError('');
+    setActionError('');
     setNotice('');
     try {
       const response = await fetch(`/api/v1/${path}`, {
@@ -123,7 +127,15 @@ export function Reservations({ english, role }: { english: boolean; role: 'ADMIN
         body: JSON.stringify(body),
       });
       if (!response.ok) {
-        setError(response.status === 409
+        const failure = response.status === 409 ? await response.json().catch(() => null) : null;
+        if (failure?.code === 'OUTSIDE_CHECK_IN_WINDOW') {
+          setActionError(t(
+            `Check-in hanya dapat dilakukan pada ${failure.checkInDate} mulai pukul ${failure.checkInTime} waktu hotel.`,
+            `Check-in is only available on ${failure.checkInDate} from ${failure.checkInTime} hotel time.`,
+          ));
+          return 'rejected';
+        }
+        setActionError(response.status === 409
           ? t('Data berubah atau aturan operasional belum terpenuhi. Detail akan dimuat ulang.', 'Data changed or an operational rule was not met. Details will be refreshed.')
           : response.status === 403
             ? t('Aksi ini tidak diizinkan untuk akun ini.', 'This action is not allowed for this account.')
@@ -134,7 +146,7 @@ export function Reservations({ english, role }: { english: boolean; role: 'ADMIN
       refresh(message);
       return 'success';
     } catch {
-      setError(t('Status permintaan belum dapat dipastikan. Muat ulang detail sebelum mengulang aksi.', 'Request status could not be confirmed. Refresh the details before retrying.'));
+      setActionError(t('Status permintaan belum dapat dipastikan. Muat ulang detail sebelum mengulang aksi.', 'Request status could not be confirmed. Refresh the details before retrying.'));
       setRevision(value => value + 1);
       return 'unknown';
     } finally {
@@ -203,6 +215,7 @@ export function Reservations({ english, role }: { english: boolean; role: 'ADMIN
     <div className="staff-page-pane staff-reservation-detail space-y-4" aria-live="polite">
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error} <button className="underline" onClick={() => refresh()}>{t('Muat ulang', 'Reload')}</button></p>}
+      {actionError && <p role="alert">{actionError}</p>}
       {detailLoading && <p role="status">{t('Memuat detail…', 'Loading details…')}</p>}
       {!detailLoading && !detail && <div className="staff-empty-state staff-empty-detail"><span className="staff-empty-icon" aria-hidden="true">↗</span><div><h2>{t('Detail reservasi', 'Reservation details')}</h2><p>{t('Pilih satu booking dari daftar untuk melihat tamu, pembayaran, dan tindakan berikutnya.', 'Select a booking to review its guest, payments, and available next actions.')}</p></div></div>}
       {detail && <>

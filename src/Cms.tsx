@@ -1,3 +1,4 @@
+import { TranslateFormFields } from './TranslateFormFields';
 import { useEffect, useState, type FormEvent } from 'react';
 
 const sections = {
@@ -143,6 +144,11 @@ export function Cms({ english }: { english: boolean }) {
             {imageId && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" name="removeImage" disabled={busy} />{t('Hapus foto saat menyimpan draf', 'Remove photo when saving the draft')}</label>}
           </fieldset>;
         })()}
+        <TranslateFormFields english={english} disabled={busy} className="sm:col-span-2" fields={[
+          { source: 'idTitle', target: 'enTitle' },
+          { source: 'idBody', target: 'enBody' },
+          { source: 'imageAltId', target: 'imageAltEn', optional: true },
+        ]} />
         <div className="flex flex-wrap gap-2 sm:col-span-2">
           <button className={field + ' bg-velora-gold text-[#151515]'} disabled={busy}>{t('Simpan draf', 'Save draft')}</button>
           {draft && <button className={field} type="button" disabled={busy} onClick={() => void post('/' + draft.id + '/publish')}>
