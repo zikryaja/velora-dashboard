@@ -1,3 +1,10 @@
+import '@fontsource/dm-sans/400.css';
+import '@fontsource/dm-sans/500.css';
+import '@fontsource/dm-sans/600.css';
+import '@fontsource/dm-sans/700.css';
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/600.css';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import id from './locales/id';
@@ -5,6 +12,11 @@ import en from './locales/en';
 import { Staff } from './Staff';
 import './styles.css';
 import './staff.css';
+import './staff-refined.css';
+import './admin-dashboard.css';
+import './velora-luxe.css';
+import './room-thumbnails.css';
+import './staff-sidebar.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root');

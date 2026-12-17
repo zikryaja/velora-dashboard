@@ -82,7 +82,7 @@ export function Accounts({ english }: { english: boolean }) {
         <label className="grid gap-1">{t('Nama lengkap', 'Full name')}<input className={control} name="displayName" maxLength={120} required /></label>
         <label className="grid gap-1">Username<input className={control} name="username" minLength={3} maxLength={64} required /></label>
         <label className="grid gap-1">Email<input className={control} name="email" type="email" maxLength={254} required /></label>
-        <label className="grid gap-1">{t('Kata sandi', 'Password')}<input className={control} name="password" autoComplete="new-password" type="password" minLength={12} maxLength={128} required /></label>
+        <label className="grid gap-1">{t('Kata sandi', 'Password')}<input className={control} name="password" autoComplete="new-password" type="password" minLength={8} maxLength={128} required /></label>
         <label className="grid gap-1">Role<select className={control} name="role" defaultValue="RECEPTIONIST">{roles.map(role => <option key={role} value={role}>{roleLabel(role)}</option>)}</select></label>
         <button className={control + ' self-end bg-velora-gold text-[#151515]'} disabled={busy}>{t('Tambah akun', 'Add account')}</button>
         </form>
@@ -94,7 +94,7 @@ export function Accounts({ english }: { english: boolean }) {
         }}>
           <h3>{t('Atur kata sandi sementara', 'Set a temporary password')}</h3>
           <label className="grid gap-1">{t('Kata sandi untuk', 'Password for')} {resetTarget.username}
-            <input className={control} name="password" type="password" autoComplete="new-password" minLength={12} maxLength={128} required />
+            <input className={control} name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required />
           </label>
           <p>{t('Sesi lama akan dicabut. Staf harus mengganti kata sandi saat masuk.', 'Existing sessions will be revoked. Staff must change their password after signing in.')}</p>
           <button className={control + ' bg-velora-gold text-[#151515]'} disabled={busy}>{t('Konfirmasi reset', 'Confirm reset')}</button>{' '}

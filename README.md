@@ -16,7 +16,7 @@ Admin dan Manager dapat membuka **Laporan** untuk operasional harian, booking, p
 
 Admin dapat membuka **Kelola Website** untuk menyimpan draf judul dan isi dalam bahasa Indonesia dan Inggris, lalu menerbitkan draf tersimpan. API publik menyediakan hasilnya di `/api/v1/public/site`.
 
-Admin dapat mereset kata sandi staf melalui **Pengguna**. Akun baru dan akun yang direset menggunakan kata sandi sementara minimal 12 karakter dan langsung diminta menggantinya saat login. Setelah tersimpan, staf masuk kembali dengan kata sandi baru.
+Admin dapat mereset kata sandi staf melalui **Pengguna**. Akun baru dan akun yang direset menggunakan kata sandi sementara minimal 8 karakter dan langsung diminta menggantinya saat login. Setelah tersimpan, staf masuk kembali dengan kata sandi baru.
 
 Admin juga mengelola daftar fasilitas pada **Fasilitas**, termasuk deskripsi bilingual, urutan, status publikasi, dan foto. Website hanya menerima fasilitas aktif yang diterbitkan.
 

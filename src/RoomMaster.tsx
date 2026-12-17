@@ -6,7 +6,9 @@ type RoomType = {
 };
 type Room = {
   id: string; number: string; floor: number; physicalStatus: string; retiredAt: string | null;
-  roomType: Pick<RoomType, 'id' | 'nameId' | 'nameEn'>;
+  roomType: Pick<RoomType, 'id' | 'nameId' | 'nameEn'> & {
+    roomImageByRoomType: { mediaId: string; altId: string; altEn: string }[];
+  };
 };
 type GalleryImage = {
   id: string; mediaId: string; url: string; position: number; altId: string; altEn: string;
@@ -407,7 +409,10 @@ export function RoomMaster({ english, canEdit }: { english: boolean; canEdit: bo
               const inactive = 'roomType' in item ? Boolean(item.retiredAt) : !item.active;
               const name = 'roomType' in item ? `${item.number} · ${english ? item.roomType.nameEn : item.roomType.nameId}` : english ? item.nameEn : item.nameId;
               return <tr key={item.id} className="border-t border-velora-border">
-                <th className="p-2 font-medium" scope="row">{name}</th>
+                <th className="p-2 font-medium" scope="row">{'roomType' in item ? <span className="staff-room-identity">
+                  {item.roomType.roomImageByRoomType[0] ? <img className="staff-room-thumb" src={`/api/v1/public/media/${encodeURIComponent(item.roomType.roomImageByRoomType[0].mediaId)}`} alt="" loading="lazy" /> : <span className="staff-room-thumb staff-room-thumb--empty" aria-hidden="true">—</span>}
+                  <span>{name}</span>
+                </span> : name}</th>
                 <td className="p-2">{'roomType' in item ? item.floor : new Intl.NumberFormat(english ? 'en-ID' : 'id-ID', { style: 'currency', currency: 'IDR' }).format(Number(item.baseRate))}</td>
                 <td className="p-2">{inactive ? t('Nonaktif', 'Inactive') : 'roomType' in item ? statuses[item.physicalStatus]?.[english ? 1 : 0] ?? item.physicalStatus : item.published ? t('Publik', 'Published') : t('Internal', 'Internal')}</td>
                 {canEdit && <td className="p-2">{!inactive && <div className="flex flex-wrap gap-2">

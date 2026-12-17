@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { RoomMaster } from './RoomMaster';
 import { Accounts } from './Accounts';
 import { Cms } from './Cms';
@@ -18,7 +19,6 @@ const roles = {
 } as const;
 type StaffUser = { displayName: string; role: keyof typeof roles; mustChangePassword: boolean };
 type StaffView = 'dashboard' | 'rooms' | 'accounts' | 'cms' | 'booking' | 'reservations' | 'reports' | 'guests' | 'settings' | 'audit' | 'facilities';
-type MetricIcon = 'bookings' | 'rooms' | 'guests' | 'payments' | 'arrivals' | 'departures' | 'checkIn' | 'checkOut' | 'occupancy';
 const pageCopy: Record<StaffView, { titleId: string; titleEn: string; descriptionId: string; descriptionEn: string; groupId: string; groupEn: string }> = {
   dashboard: { titleId: '', titleEn: '', descriptionId: 'Ringkasan operasional hotel untuk periode yang dipilih.', descriptionEn: 'Hotel operations overview for the selected period.', groupId: 'OPERASIONAL', groupEn: 'OPERATIONS' },
   reservations: { titleId: 'Booking', titleEn: 'Bookings', descriptionId: 'Cari reservasi dan tindak lanjuti status serta pembayarannya.', descriptionEn: 'Find reservations and review their status and payments.', groupId: 'OPERASIONAL', groupEn: 'OPERATIONS' },
@@ -114,7 +114,7 @@ function DashboardMetrics({ english, role, onNavigate }: {
   const money = (amount: string | number | null | undefined) => amount == null ? '—' : new Intl.NumberFormat(locale, {
     style: 'currency', currency: data?.currency ?? 'IDR', maximumFractionDigits: 0,
   }).format(Number(amount));
-  const metrics: [string, MetricIcon, string][] = role === 'ADMIN' ? [
+  const metrics: [string, string, string][] = role === 'ADMIN' ? [
     [t('Booking periode ini', 'Bookings this period'), 'bookings', periodTotals ? number.format(Number(periodTotals.bookingsCreated ?? 0)) : '—'],
     [t('Total kamar', 'Total rooms'), 'rooms', data ? number.format(data.activeRooms) : '—'],
     [t('Tamu periode ini', 'Guests this period'), 'guests', periodTotals ? number.format(Number(periodTotals.guestsBooked ?? 0)) : '—'],
@@ -144,22 +144,25 @@ function DashboardMetrics({ english, role, onNavigate }: {
     VERIFY_PAYMENT: t('Transfer diverifikasi', 'Transfer verified'), REJECT_PAYMENT: t('Transfer ditolak', 'Transfer rejected'),
   }[type] ?? type.replaceAll('_', ' '));
 
-  return <section className="staff-dashboard-content space-y-3" aria-label={t('Ringkasan operasional', 'Operations overview')}>
-    <label className="staff-date-filter">
+  return <section className="staff-dashboard-content space-y-3" data-role={role.toLowerCase()} aria-label={t('Ringkasan operasional', 'Operations overview')}>
+    <div className="staff-welcome"><div><p className="staff-welcome-kicker">VELORA · {t('MANAJEMEN HOTEL', 'HOTEL MANAGEMENT')}</p><h2>{t('Selamat datang di Velora', 'Welcome to Velora')}</h2><p>{t('Pantau reservasi, kamar, dan aktivitas hotel dalam satu tempat.', 'Review reservations, rooms, and hotel activity in one place.')}</p></div></div>
+    <div className="staff-dashboard-toolbar"><label className="staff-date-filter">
       {t('Tanggal hotel', 'Hotel date')}
       <input className="min-h-11 rounded-lg border border-velora-border bg-velora-surface px-3"
         type="date" value={date || data?.date || ''} onChange={event => setDate(event.target.value)} />
       {data && <span className="text-sm">{data.timezone}{role === 'ADMIN' ? t(' · bulan berjalan', ' · month to date') : ''}</span>}
     </label>
+    {role === 'ADMIN' && <div className="staff-dashboard-actions">
+      <button className="staff-action-primary" onClick={() => onNavigate('booking')}>{t('Booking baru', 'New booking')}<span aria-hidden="true">↗</span></button>
+      <button className="staff-action-secondary" onClick={() => onNavigate('reservations')}>{t('Kelola booking', 'Manage bookings')}</button>
+    </div>}</div>
     {failed ? <p role="alert">{t('Ringkasan gagal dimuat.', 'Could not load the summary.')} <button className="min-h-11 underline" onClick={() => setRetry(value => value + 1)}>{t('Coba lagi', 'Retry')}</button></p> :
       !data && <p role="status">{t('Memuat ringkasan…', 'Loading summary…')}</p>}
     {data && <div className="staff-metrics">
-      {metrics.map(([label, icon, value]) => <article className="staff-card staff-metric" key={label}><span aria-hidden="true"><MetricGlyph name={icon} /></span><div><h2>{label}</h2><p>{value}</p></div></article>)}
+      {metrics.map(([label, icon, value], index) => <article className={`staff-card staff-metric${role === 'ADMIN' && index === 3 ? ' staff-metric-featured' : ''}`} key={label}><span className="staff-metric-symbol" aria-hidden="true"><NavGlyph name={icon === 'payments' ? 'payments' : icon === 'rooms' ? 'rooms' : icon === 'guests' ? 'guests' : icon === 'occupancy' ? 'occupancy' : 'bookings'} /></span><div><h2>{label}</h2><p>{value}</p></div></article>)}
     </div>}
-    {role !== 'MANAGER' && <div className="flex flex-wrap gap-2">
-      {(role === 'ADMIN' ? [
-        ['booking', t('Booking baru', 'New booking')], ['reservations', t('Kelola booking', 'Manage bookings')],
-      ] as const : [
+    {role === 'RECEPTIONIST' && <div className="flex flex-wrap gap-2">
+      {([
         ['booking', t('Booking baru', 'New booking')], ['reservations', t('Daftar booking', 'Booking list')],
       ] as const).map(([target, label]) => <button className="staff-action-primary" key={target} onClick={() => onNavigate(target)}>{label}<span aria-hidden="true">↗</span></button>)}
     </div>}
@@ -230,14 +233,47 @@ function NavGlyph({ name, className = 'staff-nav-icon' }: { name: string; classN
   return <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name]}</svg>;
 }
 
-function MetricGlyph({ name }: { name: MetricIcon }) {
-  return <NavGlyph name={name} className="staff-metric-icon" />;
-}
+const SidebarCollapsed = createContext(true);
+const sidebarStorageKey = 'velora.staff.sidebar';
 
-function NavItem({ icon, active, children, onClick }: { icon: string; active: boolean; children: ReactNode; onClick: () => void }) {
-  return <button type="button" className={`staff-nav-item${active ? ' is-active' : ''}`} aria-pressed={active} onClick={onClick}>
-    <NavGlyph name={icon} /><span>{children}</span>
-  </button>;
+function NavItem({ icon, active, children, onClick }: { icon: string; active: boolean; children: string; onClick: () => void }) {
+  const collapsed = useContext(SidebarCollapsed);
+  const tooltipId = useId();
+  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+
+  useEffect(() => {
+    if (!collapsed) setPosition(null);
+  }, [collapsed]);
+
+  useEffect(() => {
+    if (!position) return;
+    const dismiss = () => setPosition(null);
+    window.addEventListener('scroll', dismiss, true);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      window.removeEventListener('scroll', dismiss, true);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [position]);
+
+  function showTooltip(element: HTMLButtonElement) {
+    if (!collapsed) return;
+    const rect = element.getBoundingClientRect();
+    setPosition({ top: rect.top + rect.height / 2, left: rect.right + 12 });
+  }
+
+  return <>
+    <button type="button" className={`staff-nav-item${active ? ' is-active' : ''}`} aria-label={children}
+      aria-pressed={active} aria-describedby={collapsed && position ? tooltipId : undefined} onClick={onClick}
+      onPointerEnter={event => { if (event.pointerType === 'mouse') showTooltip(event.currentTarget); }}
+      onPointerLeave={() => setPosition(null)}
+      onFocus={event => { if (event.currentTarget.matches(':focus-visible')) showTooltip(event.currentTarget); }}
+      onBlur={() => setPosition(null)}>
+      <NavGlyph name={icon} /><span aria-hidden="true">{children}</span>
+    </button>
+    {collapsed && position && createPortal(<span className="staff-sidebar-tooltip" role="tooltip" id={tooltipId}
+      style={{ top: position.top, left: position.left }}>{children}</span>, document.body)}
+  </>;
 }
 
 export function Staff({ english, preferences }: Props) {
@@ -247,6 +283,16 @@ export function Staff({ english, preferences }: Props) {
   const [error, setError] = useState<'invalid' | 'rate' | 'unavailable' | null>(null);
   const [visible, setVisible] = useState(false);
   const [view, setView] = useState<StaffView>('dashboard');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem(sidebarStorageKey) !== 'expanded'; }
+    catch { return true; }
+  });
+  function toggleSidebar() {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    try { localStorage.setItem(sidebarStorageKey, next ? 'collapsed' : 'expanded'); }
+    catch { /* The sidebar still works when storage is unavailable. */ }
+  }
   const t = (id: string, en: string) => english ? en : id;
   const errors = {
     invalid: t('Email, username, atau kata sandi salah.', 'Invalid email, username, or password.'),
@@ -358,7 +404,7 @@ export function Staff({ english, preferences }: Props) {
         <p>{t('Setelah berhasil, masuk kembali dengan kata sandi baru.', 'After saving, sign in again with your new password.')}</p>
         <form className="staff-fields" onSubmit={changePassword}>
           <label>{t('Kata sandi saat ini', 'Current password')}<input name="currentPassword" type="password" autoComplete="current-password" required maxLength={128} /></label>
-          <label>{t('Kata sandi baru, minimal 12 karakter', 'New password, at least 12 characters')}<input name="newPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={128} /></label>
+          <label>{t('Kata sandi baru, minimal 8 karakter', 'New password, at least 8 characters')}<input name="newPassword" type="password" autoComplete="new-password" required minLength={8} maxLength={128} /></label>
           {error && <p role="alert">{errors[error]}</p>}
           <button className="staff-submit" disabled={busy}>{t('Simpan kata sandi', 'Save password')}</button>
         </form>
@@ -406,10 +452,15 @@ export function Staff({ english, preferences }: Props) {
   const initials = user.displayName.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toLocaleUpperCase()).join('') || 'V';
 
   return (
-    <div className="staff-dashboard" data-view={view} data-role={user.role.toLowerCase()}>
-      <aside className="staff-sidebar">
+    <div className="staff-dashboard" data-view={view} data-role={user.role.toLowerCase()} data-sidebar={sidebarCollapsed ? 'collapsed' : 'expanded'}>
+      <aside className="staff-sidebar" aria-label={t('Sidebar Velora', 'Velora sidebar')}>
         <Brand />
-        <nav className="staff-nav" aria-label={t('Menu staf', 'Staff menu')}>
+        <button className="staff-sidebar-toggle" type="button" onClick={toggleSidebar} aria-expanded={!sidebarCollapsed}
+          aria-controls="staff-sidebar-navigation" aria-label={sidebarCollapsed ? t('Perluas sidebar', 'Expand sidebar') : t('Tutup sidebar', 'Collapse sidebar')}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+        <SidebarCollapsed.Provider value={sidebarCollapsed}>
+        <nav className="staff-nav" id="staff-sidebar-navigation" aria-label={t('Menu staf', 'Staff menu')}>
           <div className="staff-nav-group">
             <span className="staff-nav-label">{t('MENU UTAMA', 'MAIN MENU')}</span>
             <NavItem icon="dashboard" active={view === 'dashboard'} onClick={() => setView('dashboard')}>Dashboard</NavItem>
@@ -428,7 +479,8 @@ export function Staff({ english, preferences }: Props) {
             <NavItem icon="audit" active={view === 'audit'} onClick={() => setView('audit')}>{t('Audit log', 'Audit log')}</NavItem>
           </div>}
         </nav>
-        <div className="staff-sidebar-photo"><span><strong>Velora Hotel</strong><br />Stay in Comfort,<br /><em>Live in Luxury.</em></span></div>
+        </SidebarCollapsed.Provider>
+        <div className="staff-sidebar-photo" aria-hidden="true"><span>Velora<br /><em>Hotel Management</em></span></div>
       </aside>
       <main className="staff-workspace">
         <header className="staff-header">
@@ -455,9 +507,6 @@ export function Staff({ english, preferences }: Props) {
           <Cms english={english} /> : view === 'accounts' && user.role === 'ADMIN' && !user.mustChangePassword ?
           <Accounts english={english} /> : view === 'rooms' && !user.mustChangePassword ?
           <RoomMaster english={english} canEdit={user.role === 'ADMIN'} /> : <>
-        <section className="staff-welcome">
-          <div><p className="staff-welcome-kicker">{t('VELORA HOTEL · OPERASIONAL', 'VELORA HOTEL · OPERATIONS')}</p><h2>{t(`Selamat datang, ${user.displayName}`, `Welcome, ${user.displayName}`)} <span aria-hidden="true">✦</span></h2><p>{t('Pantau aktivitas hotel dan ambil langkah berikutnya dari satu tempat.', 'Review hotel activity and take the next step from one place.')}</p></div>
-        </section>
         <DashboardMetrics english={english} role={user.role} onNavigate={setView} />
         </>}
       </main>

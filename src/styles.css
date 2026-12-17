@@ -13,8 +13,8 @@
   --color-velora-warning: var(--velora-warning);
   --color-velora-danger: var(--velora-danger);
   --color-velora-info: var(--velora-info);
-  --font-heading: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-heading: "Cormorant Garamond", Georgia, serif;
+  --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
 }
 
 :root {

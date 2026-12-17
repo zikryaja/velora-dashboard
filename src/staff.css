@@ -11,7 +11,7 @@
 .staff-brand-mark { width: 2.35rem; height: 2.65rem; flex: 0 0 auto; }
 .staff-brand-copy { display: grid; justify-items: start; gap: .14rem; }
 .staff-brand-copy > span {
-  font: 500 1.72rem/.94 "Playfair Display", Georgia, "Times New Roman", serif;
+  font: 500 1.72rem/.94 var(--font-heading);
   letter-spacing: -.045em;
 }
 .staff-brand-copy small {
@@ -67,7 +67,7 @@
 }
 .staff-intro h1 {
   margin: 1.05rem 0;
-  font: 400 clamp(2.65rem, 5.1vw, 5rem)/1.04 "Playfair Display", Georgia, "Times New Roman", serif;
+  font: 400 clamp(2.65rem, 5.1vw, 5rem)/1.04 var(--font-heading);
   letter-spacing: -.042em;
 }
 .staff-intro em { color: #E8D4B0; font-weight: 400; }
@@ -100,7 +100,7 @@
 .staff-login-box .staff-brand-copy > span { font-size: 2.05rem; }
 .staff-login-panel > .staff-preferences label:first-child { display: none; }
 .staff-login-box h2, .staff-header h1, .staff-welcome h2 {
-  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-family: var(--font-heading);
   font-weight: 500;
   letter-spacing: -.03em;
 }
@@ -212,7 +212,7 @@
   padding: 1.05rem;
   overflow: hidden;
   color: #F5F2ED;
-  font: 1rem/1.45 "Playfair Display", Georgia, "Times New Roman", serif;
+  font: 1rem/1.45 var(--font-heading);
   background: #26221b url('/velora-dusk.jpg') center / cover no-repeat;
 }
 .staff-sidebar-photo::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(0deg, rgb(12 12 13 / 89%), rgb(12 12 13 / 8%) 85%); content: ""; }
@@ -309,7 +309,7 @@
 .staff-metric > span { display: grid; place-items: center; width: 2.65rem; height: 2.65rem; flex: 0 0 2.65rem; border: 1px solid color-mix(in srgb, var(--velora-gold) 31%, transparent); border-radius: .45rem; background: color-mix(in srgb, var(--velora-gold) 11%, var(--velora-surface)); color: var(--velora-gold-text); }
 .staff-metric-icon { width: 1.18rem; height: 1.18rem; }
 .staff-metric h2 { color: var(--velora-muted); font-size: .66rem; font-weight: 550; line-height: 1.35; }
-.staff-metric p { margin: .24rem 0 0; color: var(--velora-foreground); font: clamp(1.2rem, 1.65vw, 1.55rem)/1.1 "Playfair Display", Georgia, "Times New Roman", serif; font-variant-numeric: tabular-nums; }
+.staff-metric p { margin: .24rem 0 0; color: var(--velora-foreground); font: clamp(1.2rem, 1.65vw, 1.55rem)/1.1 var(--font-heading); font-variant-numeric: tabular-nums; }
 .staff-action-primary {
   display: inline-flex;
   align-items: center;
@@ -385,7 +385,7 @@
 .staff-page-settings { grid-template-columns: minmax(17rem, .68fr) minmax(0, 1.32fr); }
 .staff-page-settings > [role="alert"], .staff-page-settings > [role="status"] { grid-column: 1 / -1; }
 .staff-pane-heading { display: grid; gap: .28rem; margin-bottom: .85rem; }
-.staff-pane-heading h2 { margin: 0; color: var(--velora-foreground); font: 500 1.2rem/1.2 "Playfair Display", Georgia, "Times New Roman", serif; letter-spacing: -.02em; }
+.staff-pane-heading h2 { margin: 0; color: var(--velora-foreground); font: 500 1.2rem/1.2 var(--font-heading); letter-spacing: -.02em; }
 .staff-pane-heading > p:last-child { margin: 0; color: var(--velora-muted); font-size: .72rem; line-height: 1.55; }
 .staff-eyebrow { margin: 0; color: var(--velora-gold-text); font-size: .57rem; font-weight: 750; letter-spacing: .16em; }
 .staff-page-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .9rem; padding: .2rem 0 .85rem; border-bottom: 1px solid var(--velora-border); }
@@ -422,7 +422,7 @@
 .staff-segmented-control button { min-height: 2.3rem !important; border: 1px solid transparent !important; border-radius: .31rem !important; padding: .45rem .85rem !important; background: transparent; color: var(--velora-muted); }
 .staff-segmented-control button.is-active { border-color: var(--velora-border) !important; background: var(--velora-surface); color: var(--velora-gold-text); box-shadow: 0 1px 3px rgb(0 0 0 / 16%); }
 .staff-editor-panel { padding: 1rem; border: 1px solid var(--velora-border); border-radius: .48rem; background: var(--velora-background); }
-.staff-editor-panel > h2 { grid-column: 1 / -1; margin: 0; font: 500 1.05rem/1.25 "Playfair Display", Georgia, "Times New Roman", serif; }
+.staff-editor-panel > h2 { grid-column: 1 / -1; margin: 0; font: 500 1.05rem/1.25 var(--font-heading); }
 .staff-page-rooms .overflow-x-auto { border-top: 2px solid color-mix(in srgb, var(--velora-gold) 48%, var(--velora-border)); }
 .staff-page-settings .staff-settings-policy { border-top: 2px solid color-mix(in srgb, var(--velora-gold) 52%, var(--velora-border)); }
 .staff-page-settings .staff-settings-profile { border-top: 2px solid var(--velora-gold); }
@@ -431,13 +431,13 @@
 .staff-page-settings .staff-settings-policy > p { padding: .72rem .8rem; border-inline-start: 2px solid var(--velora-gold); background: color-mix(in srgb, var(--velora-gold) 8%, var(--velora-surface)); }
 .staff-page-reports { gap: .9rem; }
 .staff-page-reports > div:first-child { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .8rem; }
-.staff-page-reports > div:first-child h2 { margin: 0; font: 500 1.18rem/1.2 "Playfair Display", Georgia, "Times New Roman", serif; }
+.staff-page-reports > div:first-child h2 { margin: 0; font: 500 1.18rem/1.2 var(--font-heading); }
 .staff-page-reports > div:first-child p { margin: .35rem 0 0; color: var(--velora-muted); font-size: .68rem; }
 .staff-page-reports > form { padding: .8rem; border: 1px solid var(--velora-border); border-radius: .45rem; background: var(--velora-surface); }
 .staff-report-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .55rem; }
 .staff-report-total { padding: .75rem .82rem; border: 1px solid var(--velora-border); border-top: 2px solid color-mix(in srgb, var(--velora-gold) 58%, var(--velora-border)); border-radius: .42rem; background: var(--velora-surface); }
 .staff-report-total h3 { margin: 0; color: var(--velora-muted); font-size: .65rem; font-weight: 600; }
-.staff-report-total p { margin: .36rem 0 0; color: var(--velora-foreground); font: 500 1.1rem/1.15 "Playfair Display", Georgia, "Times New Roman", serif; font-variant-numeric: tabular-nums; }
+.staff-report-total p { margin: .36rem 0 0; color: var(--velora-foreground); font: 500 1.1rem/1.15 var(--font-heading); font-variant-numeric: tabular-nums; }
 .staff-page-audit { padding: clamp(1rem, 1.7vw, 1.35rem); border: 1px solid var(--velora-border); border-radius: .58rem; background: var(--velora-surface); box-shadow: 0 5px 18px rgb(0 0 0 / 11%); }
 .staff-page-audit .staff-filter-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .staff-page-audit .overflow-x-auto { border-top: 2px solid color-mix(in srgb, var(--velora-gold) 48%, var(--velora-border)); }
@@ -451,10 +451,10 @@
 .staff-page-facilities { gap: .85rem; }
 .staff-page-facilities .staff-empty-state { min-height: 13rem; }
 .staff-facility-card { background: var(--velora-surface); }
-.staff-facility-card h3 { margin: .45rem 0; font: 500 1.15rem/1.2 "Playfair Display", Georgia, "Times New Roman", serif; }
+.staff-facility-card h3 { margin: .45rem 0; font: 500 1.15rem/1.2 var(--font-heading); }
 .staff-facility-card > p { font-size: .7rem; line-height: 1.55; }
 .staff-page-walkin { width: min(100%, 63rem); padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--velora-border); border-top: 2px solid var(--velora-gold); border-radius: .58rem; background: var(--velora-surface); box-shadow: 0 5px 18px rgb(0 0 0 / 11%); }
-.staff-page-walkin > div:first-child h2 { margin: 0; font: 500 1.25rem/1.25 "Playfair Display", Georgia, "Times New Roman", serif; }
+.staff-page-walkin > div:first-child h2 { margin: 0; font: 500 1.25rem/1.25 var(--font-heading); }
 .staff-page-walkin > div:first-child p { max-width: 64ch; margin: .4rem 0 0; line-height: 1.6; }
 .staff-booking-steps { display: flex; flex-wrap: wrap; gap: .5rem; margin: .2rem 0; padding: 0; list-style: none; }
 .staff-booking-steps li { display: flex; align-items: center; gap: .55rem; min-height: 2.6rem; padding: .45rem .8rem; border: 1px solid var(--velora-border); border-radius: 99px; color: var(--velora-muted); font-size: .7rem; }
@@ -467,9 +467,9 @@
 .staff-arrivals-table { min-width: 36rem; }
 .staff-status { display: inline-flex; min-height: 1.5rem; align-items: center; padding: .2rem .5rem; border: 1px solid var(--velora-border); border-radius: 99px; background: var(--velora-surface-raised); color: var(--velora-foreground); font-size: .6rem; white-space: nowrap; }
 .staff-empty-state { display: flex; align-items: center; gap: 1rem; min-height: 8.5rem; padding: 1rem; border: 1px dashed color-mix(in srgb, var(--velora-gold) 40%, var(--velora-border)); border-radius: .48rem; background: color-mix(in srgb, var(--velora-gold) 4%, var(--velora-surface)); }
-.staff-empty-state h2, .staff-empty-state h3 { margin: .16rem 0 .28rem; color: var(--velora-foreground); font: 500 1.12rem/1.22 "Playfair Display", Georgia, "Times New Roman", serif; }
+.staff-empty-state h2, .staff-empty-state h3 { margin: .16rem 0 .28rem; color: var(--velora-foreground); font: 500 1.12rem/1.22 var(--font-heading); }
 .staff-empty-state p:not(.staff-eyebrow) { margin: 0; color: var(--velora-muted); font-size: .71rem; line-height: 1.55; }
-.staff-empty-icon { display: grid; place-items: center; width: 3rem; height: 3rem; flex: 0 0 3rem; border: 1px solid color-mix(in srgb, var(--velora-gold) 36%, transparent); border-radius: 50%; color: var(--velora-gold-text); font: 500 1rem/1 "Playfair Display", Georgia, "Times New Roman", serif; }
+.staff-empty-icon { display: grid; place-items: center; width: 3rem; height: 3rem; flex: 0 0 3rem; border: 1px solid color-mix(in srgb, var(--velora-gold) 36%, transparent); border-radius: 50%; color: var(--velora-gold-text); font: 500 1rem/1 var(--font-heading); }
 .staff-empty-icon svg { width: 1.55rem; height: 1.55rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .staff-empty-compact { min-height: 5.5rem; padding: .75rem; }
 .staff-empty-compact .staff-empty-icon { width: 2.35rem; height: 2.35rem; flex-basis: 2.35rem; }
@@ -533,4 +533,27 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .staff-nav-item, .staff-workspace :is(button, a) { transition-duration: .01ms; }
+}
+
+/* Stronger hierarchy for the sign-in page and readable operational UI. */
+.staff-photo { background-position: center 48%; }
+.staff-photo::before { background: linear-gradient(90deg, rgb(10 12 15 / 88%), rgb(10 12 15 / 55%) 58%, rgb(10 12 15 / 22%)), linear-gradient(0deg, rgb(10 12 15 / 52%), transparent 70%); }
+.staff-intro { position: relative; max-width: 39rem; padding-left: clamp(1rem, 2vw, 2rem); border-left: 1px solid #d8b776; }
+.staff-kicker { font-size: .75rem; letter-spacing: .2em; }
+.staff-intro h1 { max-width: 12ch; margin-block: 1.1rem 1.35rem; font-size: clamp(3.8rem, 6vw, 6.3rem); font-weight: 500; line-height: .97; letter-spacing: -.03em; text-wrap: balance; }
+.staff-intro > p:last-child { max-width: 34ch; font-size: 1.04rem; line-height: 1.65; }
+.staff-login-box h2 { font-size: clamp(2.15rem, 3vw, 2.75rem); line-height: 1.08; }
+.staff-login-box > p { font-size: .96rem; line-height: 1.6; }
+.staff-fields label:not(.staff-remember), .staff-fields .staff-remember { font-size: .9rem; }
+.staff-preferences label, .staff-preferences select { font-size: .82rem; }
+.staff-header h1, .staff-welcome h2 { line-height: 1.1; }
+.staff-nav-item, .staff-header, .staff-page-pane, .staff-page-audit, .staff-page-cms { font-size: .9rem; }
+.staff-empty-state p:not(.staff-eyebrow) { font-size: .85rem; }
+
+@media (max-width: 700px) {
+  .staff-photo { min-height: 25rem; background-position: center 50%; }
+  .staff-photo::before { background: linear-gradient(0deg, rgb(10 12 15 / 89%), rgb(10 12 15 / 58%) 53%, rgb(10 12 15 / 18%)); }
+  .staff-intro { margin: 3rem 0 1rem; padding-left: 1rem; }
+  .staff-intro h1 { font-size: clamp(3rem, 12vw, 4.5rem); }
+  .staff-intro > p:last-child { font-size: .9rem; }
 }

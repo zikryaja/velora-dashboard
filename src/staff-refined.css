@@ -1,0 +1,60 @@
+/* A quieter operational layer over Velora's charcoal and gold identity. */
+.staff-dashboard { grid-template-columns: 14rem minmax(0, 1fr); }
+.staff-sidebar { gap: 2.15rem; padding: 1.45rem .85rem 1.2rem; background: #111315; }
+.staff-sidebar .staff-brand { margin-inline: .7rem; }
+.staff-nav { gap: 1.65rem; }
+.staff-nav-group { gap: .18rem; }
+.staff-nav-label { padding: 0 .85rem .45rem; color: #8e9695; font-size: .65rem; letter-spacing: .12em; }
+.staff-nav-item { min-height: 2.8rem; gap: .75rem; border-radius: .45rem; padding-inline: .85rem; color: #c1c8c5; font-size: .83rem; }
+.staff-nav-item:hover { background: #1c2422; }
+.staff-nav-item.is-active { border-color: transparent; background: #23352f; color: #f4f1e8; }
+.staff-nav-item.is-active::before { inset-block: .5rem; background: #d7b47e; }
+.staff-workspace { gap: 1.3rem; padding-bottom: 2.5rem; background: var(--velora-background); }
+.staff-header { min-height: 6.2rem; padding-block: 1.15rem; }
+.staff-breadcrumb { margin-bottom: .32rem; font-size: .68rem; letter-spacing: .07em; }
+.staff-header h1 { font: 600 clamp(1.5rem, 2vw, 1.9rem)/1.15 var(--font-body); letter-spacing: -.035em; }
+.staff-page-description { margin-top: .35rem; font-size: .82rem; }
+.staff-user-avatar { border-color: var(--velora-border); background: var(--velora-surface-raised); color: var(--velora-foreground); }
+.staff-user-copy strong { font-size: .78rem; }
+.staff-user-copy small { font-size: .69rem; }
+.staff-dashboard-content { gap: 1rem; }
+.staff-date-filter { gap: .65rem; font-size: .8rem; }
+.staff-date-filter span { font-size: .75rem; }
+.staff-metrics { gap: .75rem; }
+.staff-card, .staff-page-pane, .staff-page-audit, .staff-page-cms, .staff-page-walkin { box-shadow: none; border-radius: .55rem; }
+.staff-metric { display: block; min-height: 6rem; padding: 1.1rem 1.2rem; border-top-color: var(--velora-border); }
+.staff-metric h2 { color: var(--velora-muted); font-size: .78rem; font-weight: 600; }
+.staff-metric p { margin-top: .65rem; font: 650 clamp(1.35rem, 1.7vw, 1.7rem)/1.15 var(--font-body); letter-spacing: -.045em; overflow-wrap: anywhere; }
+.staff-summary { min-height: 8rem; }
+.staff-card h2 { font-size: .88rem; }
+.staff-panel-heading > span, .staff-chart-range { font-size: .72rem; }
+.staff-summary > p, .staff-summary ul { font-size: .8rem; }
+.staff-empty-inline { border-inline-start-color: var(--velora-border); background: transparent; font-size: .8rem; }
+.staff-workspace :is(input:not([type=checkbox]):not([type=radio]), select, textarea) { font-size: .83rem; }
+.staff-workspace label { font-size: .8rem; }
+.staff-workspace button:not(.staff-nav-item) { font-size: .8rem; }
+.staff-workspace table { font-size: .79rem; }
+.staff-workspace :is(th, td) { padding-block: .78rem; }
+.staff-workspace thead th { border-bottom-color: var(--velora-border); font-size: .7rem; letter-spacing: .04em; }
+.staff-workspace tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.staff-pane-heading h2, .staff-page-reports > div:first-child h2 { font: 600 1.05rem/1.3 var(--font-body); letter-spacing: -.015em; }
+.staff-pane-heading > p:last-child, .staff-page-toolbar > p { font-size: .79rem; }
+.staff-account-create, .staff-account-directory, .staff-guest-directory, .staff-reservation-list, .staff-guest-detail, .staff-reservation-detail, .staff-page-settings .staff-settings-policy, .staff-page-settings .staff-settings-profile, .staff-page-walkin { border-top-width: 1px; border-top-color: var(--velora-border); }
+.staff-page-settings .staff-settings-policy > div:nth-of-type(2), .staff-editor-panel, .staff-cms-editor fieldset { background: transparent; }
+.staff-report-total { border-top-width: 1px; border-top-color: var(--velora-border); }
+.staff-report-total p { font: 650 1.08rem/1.2 var(--font-body); letter-spacing: -.02em; }
+.staff-booking-steps li { border-radius: .45rem; }
+.staff-action-primary { border-radius: .45rem; }
+.staff-workspace :is(button, a):focus-visible, .staff-nav-item:focus-visible { outline: 2px solid var(--velora-gold); outline-offset: 2px; }
+@media (max-width: 1200px) { .staff-dashboard { grid-template-columns: 12.5rem minmax(0, 1fr); } }
+@media (max-width: 900px) {
+  .staff-dashboard { display: flex; }
+  .staff-sidebar { gap: .8rem; padding: .8rem 1rem .65rem; }
+  .staff-nav { gap: 1rem; }
+  .staff-nav-group { gap: .35rem; }
+  .staff-nav-item.is-active::before { inset: auto .55rem 0; }
+}
+@media (max-width: 520px) {
+  .staff-metric { min-height: 5.3rem; padding: .85rem; }
+  .staff-metric p { font-size: 1.24rem; }
+}
