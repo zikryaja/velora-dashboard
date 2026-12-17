@@ -382,7 +382,7 @@
 .staff-page-accounts { grid-template-columns: minmax(18rem, .76fr) minmax(0, 1.24fr); }
 .staff-page-guests { grid-template-columns: minmax(18rem, .78fr) minmax(0, 1.22fr); }
 .staff-page-reservations { grid-template-columns: minmax(0, 1.16fr) minmax(20rem, .84fr); align-items: start; }
-.staff-page-settings { grid-template-columns: minmax(17rem, .68fr) minmax(0, 1.32fr); }
+.staff-page-settings { grid-template-columns: minmax(0, 1fr); max-width: 70rem; width: 100%; margin-inline: auto; }
 .staff-page-settings > [role="alert"], .staff-page-settings > [role="status"] { grid-column: 1 / -1; }
 .staff-pane-heading { display: grid; gap: .28rem; margin-bottom: .85rem; }
 .staff-pane-heading h2 { margin: 0; color: var(--velora-foreground); font: 500 1.2rem/1.2 var(--font-heading); letter-spacing: -.02em; }
@@ -424,11 +424,73 @@
 .staff-editor-panel { padding: 1rem; border: 1px solid var(--velora-border); border-radius: .48rem; background: var(--velora-background); }
 .staff-editor-panel > h2 { grid-column: 1 / -1; margin: 0; font: 500 1.05rem/1.25 var(--font-heading); }
 .staff-page-rooms .overflow-x-auto { border-top: 2px solid color-mix(in srgb, var(--velora-gold) 48%, var(--velora-border)); }
-.staff-page-settings .staff-settings-policy { border-top: 2px solid color-mix(in srgb, var(--velora-gold) 52%, var(--velora-border)); }
-.staff-page-settings .staff-settings-profile { border-top: 2px solid var(--velora-gold); }
-.staff-page-settings .staff-settings-profile > label { max-width: 31rem; }
-.staff-page-settings .staff-settings-policy > div:nth-of-type(2) { padding: .85rem; border: 1px solid var(--velora-border); border-radius: .45rem; background: var(--velora-background); }
-.staff-page-settings .staff-settings-policy > p { padding: .72rem .8rem; border-inline-start: 2px solid var(--velora-gold); background: color-mix(in srgb, var(--velora-gold) 8%, var(--velora-surface)); }
+.staff-page-settings .staff-settings-profile, .staff-page-settings .staff-settings-policy {
+  display: grid;
+  align-content: start;
+  gap: 1.2rem;
+  padding: clamp(1.1rem, 2.2vw, 1.8rem);
+}
+.staff-settings-heading { display: grid; gap: .25rem; }
+.staff-settings-heading h2 { color: var(--velora-foreground); font: 600 1.5rem/1.15 var(--font-heading); }
+.staff-settings-heading p, .staff-settings-footer span { color: var(--velora-muted); font-size: .9rem; line-height: 1.5; }
+.staff-settings-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .8rem 2rem;
+  padding: .85rem 0;
+  border-block: 1px solid var(--velora-border);
+}
+.staff-settings-meta dt { color: var(--velora-muted); font-size: .77rem; font-weight: 600; }
+.staff-settings-meta dd { margin-top: .15rem; color: var(--velora-foreground); font-size: .9rem; }
+.staff-settings-profile-fields, .staff-settings-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: .85rem 1.2rem;
+}
+.staff-settings-profile-fields { max-width: 44rem; }
+.staff-settings-policy { container-type: inline-size; }
+.staff-settings-policy-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem 1.15rem;
+}
+@container (max-width: 43rem) {
+  .staff-settings-policy-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 27rem) {
+  .staff-settings-policy-fields { grid-template-columns: minmax(0, 1fr); }
+}
+.staff-page-settings .staff-settings-field {
+  display: grid;
+  min-width: 0;
+  gap: .4rem;
+  color: var(--velora-foreground);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.staff-settings-profile-fields .staff-settings-field { flex: 1 1 18rem; }
+.staff-page-settings .staff-settings-field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.85rem;
+  padding: .6rem .8rem;
+  color: var(--velora-foreground);
+  font-size: .95rem;
+  font-weight: 400;
+}
+.staff-page-settings .staff-settings-save { min-height: 2.85rem; padding-inline: 1.1rem; font-size: .9rem; }
+.staff-settings-save:disabled { opacity: .55; }
+.staff-page-settings .staff-settings-payment-note {
+  padding: .75rem .9rem;
+  border-inline-start: 2px solid var(--velora-gold);
+  border-radius: .25rem;
+  background: color-mix(in srgb, var(--velora-gold) 8%, var(--velora-surface));
+  color: var(--velora-muted);
+  font-size: .88rem;
+  line-height: 1.5;
+}
+.staff-settings-footer { justify-content: space-between; align-items: center; border-top: 1px solid var(--velora-border); padding-top: 1rem; }
 .staff-page-reports { gap: .9rem; }
 .staff-page-reports > div:first-child { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .8rem; }
 .staff-page-reports > div:first-child h2 { margin: 0; font: 500 1.18rem/1.2 var(--font-heading); }
@@ -438,6 +500,60 @@
 .staff-report-total { padding: .75rem .82rem; border: 1px solid var(--velora-border); border-top: 2px solid color-mix(in srgb, var(--velora-gold) 58%, var(--velora-border)); border-radius: .42rem; background: var(--velora-surface); }
 .staff-report-total h3 { margin: 0; color: var(--velora-muted); font-size: .65rem; font-weight: 600; }
 .staff-report-total p { margin: .36rem 0 0; color: var(--velora-foreground); font: 500 1.1rem/1.15 var(--font-heading); font-variant-numeric: tabular-nums; }
+
+.staff-page-reports > .staff-report-header:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem 1.25rem;
+}
+.staff-report-exports {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+}
+.staff-report-export {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  min-height: 2.75rem;
+  padding: .55rem .9rem;
+  border: 1px solid var(--velora-border);
+  border-radius: .6rem;
+  background: var(--velora-surface);
+  color: var(--velora-foreground);
+  font-size: .85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.staff-report-export svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: var(--velora-gold-text);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.staff-report-export:hover {
+  border-color: var(--velora-gold);
+  background: var(--velora-surface-raised);
+}
+.staff-report-export:focus-visible { outline: 2px solid var(--velora-gold-text); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .staff-report-exports { width: 100%; }
+  .staff-report-export { flex: 1 1 7rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staff-report-export { transition: none; }
+}
 .staff-page-audit { padding: clamp(1rem, 1.7vw, 1.35rem); border: 1px solid var(--velora-border); border-radius: .58rem; background: var(--velora-surface); box-shadow: 0 5px 18px rgb(0 0 0 / 11%); }
 .staff-page-audit .staff-filter-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .staff-page-audit .overflow-x-auto { border-top: 2px solid color-mix(in srgb, var(--velora-gold) 48%, var(--velora-border)); }
@@ -449,10 +565,18 @@
 .staff-cms-editor legend { padding-inline: .35rem; color: var(--velora-gold-text); font-size: .72rem; }
 .staff-cms-editor textarea { min-height: 9rem; resize: vertical; line-height: 1.6; }
 .staff-page-facilities { gap: .85rem; }
-.staff-page-facilities .staff-empty-state { min-height: 13rem; }
-.staff-facility-card { background: var(--velora-surface); }
-.staff-facility-card h3 { margin: .45rem 0; font: 500 1.15rem/1.2 var(--font-heading); }
-.staff-facility-card > p { font-size: .7rem; line-height: 1.55; }
+.staff-page-facilities .staff-empty-state { min-height: 8rem; }
+.staff-workspace .staff-facility-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--velora-border); border-radius: .65rem; overflow: hidden; background: var(--velora-surface); }
+.staff-workspace .staff-facility-row { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; align-items: center; gap: .9rem; padding: .8rem 1rem; }
+.staff-workspace .staff-facility-row + .staff-facility-row { margin-top: 0; border-top: 1px solid var(--velora-border); }
+.staff-facility-thumb { width: 5.5rem; height: 3.6rem; border-radius: .45rem; object-fit: cover; background: var(--velora-surface-raised); }
+.staff-facility-no-photo { display: grid; place-items: center; color: var(--velora-muted); }
+.staff-facility-info h3 { margin: 0 0 .15rem; color: var(--velora-foreground); font-size: 1rem; font-weight: 650; line-height: 1.35; }
+.staff-facility-description { display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--velora-muted); font-size: .86rem; line-height: 1.45; }
+.staff-facility-meta { margin: .22rem 0 0; color: var(--velora-muted); font-size: .75rem; }
+.staff-facility-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.staff-workspace .staff-facility-actions button { min-height: 2.4rem; padding: .45rem .7rem; border: 1px solid var(--velora-border); border-radius: .45rem; background: transparent; color: var(--velora-foreground); font-size: .82rem; }
+.staff-workspace .staff-facility-actions button:hover { background: var(--velora-surface-raised); }
 .staff-page-walkin { width: min(100%, 63rem); padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--velora-border); border-top: 2px solid var(--velora-gold); border-radius: .58rem; background: var(--velora-surface); box-shadow: 0 5px 18px rgb(0 0 0 / 11%); }
 .staff-page-walkin > div:first-child h2 { margin: 0; font: 500 1.25rem/1.25 var(--font-heading); }
 .staff-page-walkin > div:first-child p { max-width: 64ch; margin: .4rem 0 0; line-height: 1.6; }
@@ -481,7 +605,7 @@
   .staff-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .staff-panels { grid-template-columns: minmax(0, 1.35fr) minmax(15rem, 1fr); }
   .staff-header-actions { gap: .5rem; }
-  .staff-page-accounts, .staff-page-guests, .staff-page-reservations, .staff-page-settings { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .staff-page-accounts, .staff-page-guests, .staff-page-reservations { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .staff-page-reservations { grid-template-columns: minmax(0, 1.1fr) minmax(18rem, .9fr); }
   .staff-page-audit .staff-filter-bar { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -495,11 +619,14 @@
   .staff-nav-item { width: auto; min-width: max-content; padding-inline: .68rem; }
   .staff-nav-item.is-active::before { inset: auto .55rem 0; width: auto; height: 2px; }
   .staff-workspace { padding-top: 0; }
-  .staff-page-accounts, .staff-page-guests, .staff-page-reservations, .staff-page-settings { grid-template-columns: 1fr; }
+  .staff-page-accounts, .staff-page-guests, .staff-page-reservations { grid-template-columns: 1fr; }
   .staff-guest-detail, .staff-reservation-detail { position: static; }
   .staff-page-audit .staff-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 700px) {
+  .staff-workspace .staff-facility-row { grid-template-columns: 4.5rem minmax(0, 1fr); gap: .65rem; padding: .75rem; }
+  .staff-facility-thumb { width: 4.5rem; height: 3.2rem; }
+  .staff-facility-actions { grid-column: 2; }
   .staff-login { grid-template-columns: 1fr; }
   .staff-photo { min-height: 19rem; padding: 1.35rem 1.25rem; background-position: center 54%; }
   .staff-photo::before { background: linear-gradient(90deg, rgb(12 14 16 / 73%), rgb(12 14 16 / 30%)), linear-gradient(0deg, rgb(12 14 16 / 48%), transparent 80%); }
@@ -515,6 +642,44 @@
   .staff-user-chip { padding-inline: .45rem; }
   .staff-workspace { padding-inline: .9rem; }
 }
+
+/* Keep the focus ring on the complete field, including its icon. */
+.staff-login .staff-input-shell input:focus,
+.staff-login .staff-password input:focus { outline: none; }
+.staff-login .staff-input-shell:focus-within,
+.staff-login .staff-password:focus-within {
+  border-color: var(--velora-gold-text);
+  outline: 2px solid color-mix(in srgb, var(--velora-gold) 55%, transparent);
+  outline-offset: 2px;
+}
+.staff-login-options button {
+  padding: .25rem 0;
+  color: var(--velora-gold-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.staff-login-options button:hover { text-decoration-thickness: 2px; }
+.staff-contact-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--velora-border);
+  border-radius: 1rem;
+  background: var(--velora-surface);
+  color: var(--velora-foreground);
+  text-align: start;
+  box-shadow: 0 16px 50px rgb(34 27 15 / 20%);
+}
+.staff-contact-dialog::backdrop { background: rgb(20 19 17 / 48%); }
+.staff-contact-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.staff-contact-heading h2 { font: 500 1.8rem/1.15 var(--font-heading); }
+.staff-contact-close { width: 2.5rem; height: 2.5rem; border-radius: 50%; font-size: 1.5rem; }
+.staff-contact-dialog p { margin: .65rem 0; color: var(--velora-muted); font-size: .94rem; line-height: 1.5; }
+.staff-contact-dialog .staff-fields { margin-top: 1rem; }
 @media (max-width: 520px) {
   .staff-header-actions { gap: .45rem; }
   .staff-header .staff-preferences { gap: .3rem; }

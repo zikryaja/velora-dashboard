@@ -5,7 +5,7 @@ type Policy = {
   checkInTime: string; checkOutTime: string; holdMinutes: number; maxStayNights: number;
   cancelCutoffHours: number; minDepositPercent: number; policyVersion: number; onlinePaymentEnabled: boolean;
 };
-const input = 'min-h-11 rounded-lg border border-velora-border bg-velora-surface px-3';
+const input = 'staff-settings-input';
 const button = 'min-h-11 rounded-lg border border-velora-border px-3 disabled:opacity-50';
 
 export function Settings({ english }: { english: boolean }) {
@@ -101,25 +101,32 @@ export function Settings({ english }: { english: boolean }) {
 
   return <section className="staff-page staff-page-settings">
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
-    <form className="staff-page-pane staff-settings-profile grid gap-3" onSubmit={saveProfile}>
-      <div><h2 className="font-heading text-xl">{t('Profil hotel', 'Hotel profile')}</h2><p className="text-sm text-velora-muted">{profile.slug} · {profile.timezone} · {profile.currency}</p></div>
-      <label className="grid gap-1">{t('Nama hotel', 'Hotel name')}<input className={input + ' w-full'} maxLength={120} required value={name} onChange={event => setName(event.target.value)} /></label>
-      <div><button className={button + ' bg-velora-gold text-[#151515]'} disabled={Boolean(busy) || !name.trim() || name.trim() === profile.name}>{busy === 'profile' ? t('Menyimpan…', 'Saving…') : t('Simpan profil', 'Save profile')}</button></div>
-    </form>
-    <form className="staff-page-pane staff-settings-policy grid gap-3" key={policy.policyVersion} onSubmit={savePolicy}>
-      <div><h2 className="font-heading text-xl">{t('Kebijakan operasional', 'Operating policy')}</h2><p className="text-sm text-velora-muted">{t('Versi kebijakan', 'Policy version')} {policy.policyVersion}. Perubahan dicatat pada audit log.</p></div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">{t('Waktu check-in', 'Check-in time')}<input className={input} name="checkInTime" type="time" defaultValue={policy.checkInTime} required /></label>
-        <label className="grid gap-1">{t('Waktu check-out', 'Check-out time')}<input className={input} name="checkOutTime" type="time" defaultValue={policy.checkOutTime} required /></label>
-        <label className="grid gap-1">{t('Masa berlaku hold (menit)', 'Hold duration (minutes)')}<input className={input} name="holdMinutes" type="number" min="1" max="10080" defaultValue={policy.holdMinutes} required /></label>
-        <label className="grid gap-1">{t('Masa inap maksimum (malam)', 'Maximum stay (nights)')}<input className={input} name="maxStayNights" type="number" min="1" max="365" defaultValue={policy.maxStayNights} required /></label>
-        <label className="grid gap-1">{t('Batas pembatalan (jam)', 'Cancellation cutoff (hours)')}<input className={input} name="cancelCutoffHours" type="number" min="0" max="720" defaultValue={policy.cancelCutoffHours} required /></label>
-        <label className="grid gap-1">{t('Minimum deposit (%)', 'Minimum deposit (%)')}<input className={input} name="minDepositPercent" type="number" min="1" max="100" defaultValue={policy.minDepositPercent} required /></label>
+    <form className="staff-page-pane staff-settings-profile" onSubmit={saveProfile}>
+      <div className="staff-settings-heading"><h2>{t('Profil hotel', 'Hotel profile')}</h2><p>{t('Identitas hotel pada sistem Velora.', 'Hotel identity in the Velora system.')}</p></div>
+      <dl className="staff-settings-meta">
+        {[[t('Kode hotel', 'Hotel code'), profile.slug], [t('Zona waktu', 'Time zone'), profile.timezone], [t('Mata uang', 'Currency'), profile.currency]].map(([label, value]) =>
+          <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+      </dl>
+      <div className="staff-settings-profile-fields">
+        <label className="staff-settings-field">{t('Nama hotel', 'Hotel name')}<input className={input} maxLength={120} required value={name} onChange={event => setName(event.target.value)} /></label>
+        <button className="staff-action-primary staff-settings-save" disabled={Boolean(busy) || !name.trim() || name.trim() === profile.name}>{busy === 'profile' ? t('Menyimpan…', 'Saving…') : t('Simpan profil', 'Save profile')}</button>
       </div>
-      <p className="text-sm">{policy.onlinePaymentEnabled
+    </form>
+    <form className="staff-page-pane staff-settings-policy" key={policy.policyVersion} onSubmit={savePolicy}>
+      <div className="staff-settings-heading"><h2>{t('Kebijakan operasional', 'Operating policy')}</h2><p>{t('Atur waktu menginap dan ketentuan reservasi.', 'Set stay times and reservation terms.')}</p></div>
+      <div className="staff-settings-policy-fields">
+        <label className="staff-settings-field">{t('Waktu check-in', 'Check-in time')}<input className={input} name="checkInTime" type="time" defaultValue={policy.checkInTime} required /></label>
+        <label className="staff-settings-field">{t('Waktu check-out', 'Check-out time')}<input className={input} name="checkOutTime" type="time" defaultValue={policy.checkOutTime} required /></label>
+        <label className="staff-settings-field">{t('Masa berlaku hold (menit)', 'Hold duration (minutes)')}<input className={input} name="holdMinutes" type="number" min="1" max="10080" defaultValue={policy.holdMinutes} required /></label>
+        <label className="staff-settings-field">{t('Masa inap maksimum (malam)', 'Maximum stay (nights)')}<input className={input} name="maxStayNights" type="number" min="1" max="365" defaultValue={policy.maxStayNights} required /></label>
+        <label className="staff-settings-field">{t('Batas pembatalan (jam)', 'Cancellation cutoff (hours)')}<input className={input} name="cancelCutoffHours" type="number" min="0" max="720" defaultValue={policy.cancelCutoffHours} required /></label>
+        <label className="staff-settings-field">{t('Minimum deposit (%)', 'Minimum deposit (%)')}<input className={input} name="minDepositPercent" type="number" min="1" max="100" defaultValue={policy.minDepositPercent} required /></label>
+      </div>
+      <p className="staff-settings-payment-note" data-warning={policy.onlinePaymentEnabled}>{policy.onlinePaymentEnabled
         ? t('Peringatan: konfigurasi online payment aktif. Checkout online tetap dinonaktifkan pada UI demo.', 'Warning: online payment is enabled in configuration. Online checkout remains disabled in the demo UI.')
         : t('Pembayaran online: nonaktif. Integrasi gateway belum diaktifkan.', 'Online payments: disabled. The payment gateway is not enabled.')}</p>
-      <div><button className={button + ' bg-velora-gold text-[#151515]'} disabled={Boolean(busy)}>{busy === 'policy' ? t('Menyimpan…', 'Saving…') : t('Simpan kebijakan', 'Save policy')}</button></div>
+      <div className="staff-settings-footer"><span>{t('Versi kebijakan', 'Policy version')} {policy.policyVersion} · {t('Perubahan dicatat di audit log.', 'Changes are recorded in the audit log.')}</span>
+        <button className="staff-action-primary staff-settings-save" disabled={Boolean(busy)}>{busy === 'policy' ? t('Menyimpan…', 'Saving…') : t('Simpan kebijakan', 'Save policy')}</button></div>
     </form>
   </section>;
 }

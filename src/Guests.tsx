@@ -1,175 +1,242 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
-type GuestRow = { id: string; fullName: string; updatedAt: string };
-type Guest = GuestRow & { email: string | null; phone: string | null; reservationByGuest: {
+type GuestRow = { id: string; fullName: string; email: string | null; phone: string | null; updatedAt: string };
+type Guest = GuestRow & { reservationByGuest: {
   id: string; bookingCode: string; status: string; checkInDate: string; checkOutDate: string;
 }[] };
+type DialogState = { kind: 'create' } | { kind: 'detail' | 'edit' | 'delete'; row: GuestRow };
+type Translate = (id: string, en: string) => string;
 const field = 'min-h-11 w-full rounded-lg border border-velora-border bg-velora-surface px-3';
 const button = 'min-h-11 rounded-lg border border-velora-border px-3 disabled:opacity-50';
 
+function GuestDialog({ title, onClose, busy, children, t }: {
+  title: string; onClose: () => void; busy: boolean; children: ReactNode; t: Translate;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => { if (dialog?.open) dialog.close(); };
+  }, []);
+  return <dialog ref={ref} className="staff-guest-dialog" aria-labelledby="guest-dialog-title"
+    onCancel={event => { if (busy) event.preventDefault(); }} onClose={onClose}>
+    <div className="staff-guest-dialog-heading">
+      <h2 id="guest-dialog-title">{title}</h2>
+      <button type="button" className="staff-guest-close" aria-label={t('Tutup', 'Close')} disabled={busy}
+        onClick={() => ref.current?.close()}>×</button>
+    </div>
+    {children}
+  </dialog>;
+}
+
+function GuestHistory({ id, t }: { id: string; t: Translate }) {
+  const [guest, setGuest] = useState<Guest | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setGuest(null);
+    setFailed(false);
+    void fetch('/api/v1/guests/' + encodeURIComponent(id), { credentials: 'same-origin', signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const result = await response.json();
+        if (!controller.signal.aborted) setGuest(result.data);
+      }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [id, revision]);
+  if (failed) return <p role="alert">{t('Detail tamu gagal dimuat.', 'Could not load guest details.')} {' '}
+    <button type="button" className={button} onClick={() => setRevision(value => value + 1)}>{t('Coba lagi', 'Retry')}</button></p>;
+  if (!guest) return <p role="status">{t('Memuat detail…', 'Loading details…')}</p>;
+  return <div className="staff-guest-history">
+    <p><strong>{guest.fullName}</strong></p>
+    <p>{guest.email || t('Email tidak dicatat', 'No email recorded')}</p>
+    <p>{guest.phone || t('Telepon tidak dicatat', 'No phone recorded')}</p>
+    <h3>{t('Riwayat reservasi terbaru', 'Recent reservation history')}</h3>
+    {guest.reservationByGuest.length ? <ul>{guest.reservationByGuest.map(item => <li key={item.id}>
+      <strong>{item.bookingCode}</strong><span>{item.status.replaceAll('_', ' ')}</span>
+      <span>{item.checkInDate} – {item.checkOutDate}</span>
+    </li>)}</ul> : <p>{t('Belum ada riwayat reservasi.', 'No reservation history.')}</p>}
+  </div>;
+}
+
 export function Guests({ english, isAdmin }: { english: boolean; isAdmin: boolean }) {
-  const t = (id: string, en: string) => english ? en : id;
+  const t: Translate = (id, en) => english ? en : id;
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [rows, setRows] = useState<GuestRow[]>([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [guest, setGuest] = useState<Guest | null>(null);
   const [revision, setRevision] = useState(0);
-  const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
   const [loading, setLoading] = useState(true);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [listError, setListError] = useState('');
+  const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const dateFormat = new Intl.DateTimeFormat(english ? 'en-GB' : 'id-ID', { dateStyle: 'medium' });
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoading(true);
+    setListError('');
     const timer = window.setTimeout(() => {
-      setLoading(true);
-      setError('');
       const query = new URLSearchParams({ page: String(page), limit: '25' });
       if (search.trim()) query.set('search', search.trim());
-      void fetch(`/api/v1/guests?${query}`, { credentials: 'same-origin', signal: controller.signal })
+      void fetch('/api/v1/guests?' + query, { credentials: 'same-origin', signal: controller.signal })
         .then(async response => {
           if (!response.ok) throw new Error();
           const result = await response.json();
           if (controller.signal.aborted) return;
           setRows(result.data);
           setPages(Math.max(1, result.meta.totalPages));
-          setSelectedId(current => current && result.data.some((row: GuestRow) => row.id === current)
-            ? current : result.data[0]?.id ?? '');
+          setTotal(result.meta.total);
+          if (page > Math.max(1, result.meta.totalPages)) setPage(Math.max(1, result.meta.totalPages));
         })
-        .catch(() => { if (!controller.signal.aborted) setError(t('Daftar tamu gagal dimuat.', 'Could not load the guest list.')); })
+        .catch(() => { if (!controller.signal.aborted) setListError(t('Daftar tamu gagal dimuat.', 'Could not load guests.')); })
         .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     }, 250);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [page, search, revision, english]);
 
-  useEffect(() => {
-    setCreating(false);
-    setEditing(false);
-    setError('');
-    if (!selectedId) { setGuest(null); setDetailLoading(false); return; }
-    const controller = new AbortController();
-    setGuest(null);
-    setDetailLoading(true);
-    void fetch(`/api/v1/guests/${encodeURIComponent(selectedId)}`, { credentials: 'same-origin', signal: controller.signal })
-      .then(async response => {
-        if (!response.ok) throw new Error();
-        const result = await response.json();
-        if (!controller.signal.aborted) setGuest(result.data);
-      })
-      .catch(() => { if (!controller.signal.aborted) setError(t('Detail tamu gagal dimuat.', 'Could not load guest details.')); })
-      .finally(() => { if (!controller.signal.aborted) setDetailLoading(false); });
-    return () => controller.abort();
-  }, [selectedId, revision, english]);
+  function open(next: DialogState) {
+    setActionError('');
+    setNotice('');
+    setDialog(next);
+  }
+  function close() {
+    if (busy) return;
+    setDialog(null);
+    setActionError('');
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy) return;
+    if (!dialog || (dialog.kind !== 'create' && dialog.kind !== 'edit') || busy) return;
     const fields = new FormData(event.currentTarget);
-    const fullName = String(fields.get('fullName') ?? '').trim();
-    const emailValue = String(fields.get('email') ?? '').trim();
-    const phoneValue = String(fields.get('phone') ?? '').trim();
-    const body = creating
-      ? { fullName, email: emailValue || null, phone: phoneValue || null }
-      : { updatedAt: guest?.updatedAt, fullName, email: emailValue || null, phone: phoneValue || null };
+    const body = {
+      fullName: String(fields.get('fullName') ?? '').trim(),
+      email: String(fields.get('email') ?? '').trim() || null,
+      phone: String(fields.get('phone') ?? '').trim() || null,
+      ...(dialog.kind === 'edit' ? { updatedAt: dialog.row.updatedAt } : {}),
+    };
+    const editing = dialog.kind === 'edit';
     setBusy(true);
-    setError('');
-    setNotice('');
+    setActionError('');
     try {
-      const response = await fetch(`/api/v1/guests${creating ? '' : '/' + encodeURIComponent(selectedId)}`, {
-        method: creating ? 'POST' : 'PATCH', credentials: 'same-origin',
+      const response = await fetch('/api/v1/guests' + (editing ? '/' + encodeURIComponent(dialog.row.id) : ''), {
+        method: editing ? 'PATCH' : 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
       });
       if (!response.ok) {
-        setError(response.status === 409
-          ? t('Data tamu berubah. Batalkan edit, muat ulang detail, lalu coba lagi.', 'Guest data changed. Cancel editing, reload details, then retry.')
-          : t('Data tamu belum tersimpan. Periksa nama, email, dan nomor telepon.', 'Guest data was not saved. Check the name, email, and phone number.'));
         if (response.status === 409) setRevision(value => value + 1);
+        setActionError(response.status === 409
+          ? t('Data berubah di sesi lain. Tutup formulir dan buka kembali untuk memuat data terbaru.', 'This record changed in another session. Close and reopen it to load the latest data.')
+          : t('Data belum tersimpan. Periksa nama, email, dan nomor telepon.', 'Could not save. Check the name, email, and phone number.'));
         return;
       }
-      const result = await response.json();
-      setSelectedId(result.data.id);
-      if (creating) { setSearch(fullName); setPage(1); }
-      setCreating(false);
-      setEditing(false);
-      setNotice(creating ? t('Tamu berhasil ditambahkan.', 'Guest added.') : t('Data tamu berhasil diperbarui.', 'Guest details updated.'));
+      if (!editing) { setSearch(''); setPage(1); }
+      setDialog(null);
+      setNotice(editing ? t('Data tamu berhasil diperbarui.', 'Guest updated.') : t('Tamu berhasil ditambahkan.', 'Guest added.'));
       setRevision(value => value + 1);
     } catch {
-      setError(t('Layanan tamu tidak dapat diakses.', 'Guest service is unavailable.'));
-    } finally {
-      setBusy(false);
-    }
+      setActionError(t('Layanan tamu tidak dapat diakses.', 'Guest service is unavailable.'));
+    } finally { setBusy(false); }
   }
 
-  async function anonymize() {
-    if (!isAdmin || !guest || busy) return;
-    const confirmed = window.confirm(t(
-      `Anonimkan ${guest.fullName}? Nama dan kontak akan dihapus. Ini hanya bisa dilakukan jika tamu belum memiliki riwayat reservasi.`,
-      `Anonymize ${guest.fullName}? Their name and contact details will be removed. This is only allowed when they have no reservation history.`,
-    ));
-    if (!confirmed) return;
+  async function remove(row: GuestRow) {
+    if (!isAdmin || busy) return;
     setBusy(true);
-    setError('');
-    setNotice('');
+    setActionError('');
     try {
-      const response = await fetch(`/api/v1/guests/${encodeURIComponent(guest.id)}`, {
+      const response = await fetch('/api/v1/guests/' + encodeURIComponent(row.id), {
         method: 'DELETE', credentials: 'same-origin',
       });
       if (!response.ok) {
-        setError(response.status === 409
-          ? t('Tamu memiliki riwayat reservasi. Data tidak diubah dan perlu ditinjau sesuai kebijakan retensi.', 'This guest has reservation history. No data was changed; review the retention policy before proceeding.')
-          : t('Data tamu belum dapat dianonimkan.', 'Guest details could not be anonymized.'));
+        setActionError(response.status === 409
+          ? t('Data tidak dihapus karena tamu memiliki riwayat reservasi.', 'This guest has reservation history and cannot be removed.')
+          : t('Data tamu belum dapat dihapus.', 'Could not remove guest data.'));
         return;
       }
+      setDialog(null);
       setNotice(t('Nama dan kontak tamu berhasil dianonimkan.', 'Guest name and contact details were anonymized.'));
       setRevision(value => value + 1);
     } catch {
-      setError(t('Layanan tamu tidak dapat diakses.', 'Guest service is unavailable.'));
-    } finally {
-      setBusy(false);
-    }
+      setActionError(t('Layanan tamu tidak dapat diakses.', 'Guest service is unavailable.'));
+    } finally { setBusy(false); }
   }
 
-  const form = (newGuest: boolean) => <form className="grid gap-3" onSubmit={save}>
-    <label className="grid gap-1">{t('Nama lengkap', 'Full name')}<input className={field} name="fullName" maxLength={120} defaultValue={newGuest ? '' : guest?.fullName} required disabled={busy} /></label>
-    <label className="grid gap-1">Email<input className={field} name="email" type="email" maxLength={254} defaultValue={newGuest ? '' : guest?.email ?? ''} disabled={busy} /></label>
-    <label className="grid gap-1">{t('Nomor telepon', 'Phone number')}<input className={field} name="phone" type="tel" maxLength={32} defaultValue={newGuest ? '' : guest?.phone ?? ''} disabled={busy} /></label>
-    <div className="flex flex-wrap gap-2">
-      <button className={button + ' bg-velora-gold text-[#151515]'} disabled={busy}>{busy ? t('Menyimpan…', 'Saving…') : t('Simpan', 'Save')}</button>
-      <button className={button} type="button" disabled={busy} onClick={() => { setCreating(false); setEditing(false); setError(''); }}>{t('Batal', 'Cancel')}</button>
-    </div>
-  </form>;
+  const formRow = dialog?.kind === 'edit' ? dialog.row : null;
+  const dialogTitle = dialog?.kind === 'create' ? t('Tambah tamu', 'Add guest')
+    : dialog?.kind === 'edit' ? t('Edit tamu', 'Edit guest')
+    : dialog?.kind === 'delete' ? t('Hapus data tamu', 'Remove guest data')
+    : t('Detail tamu', 'Guest details');
 
-  return <section className="staff-page staff-page-guests">
-    <div className="staff-page-pane staff-guest-directory space-y-3">
-      <div className="staff-pane-heading"><p className="staff-eyebrow">{t('DIREKTORI TAMU', 'GUEST DIRECTORY')}</p><h2>{t('Cari tamu', 'Find a guest')}</h2><p>{t('Pilih nama untuk melihat kontak dan riwayat reservasi.', 'Select a guest to review contact details and reservation history.')}</p></div>
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <label className="grid flex-1 gap-1">{t('Cari awalan nama', 'Search name prefix')}<input className={field} value={search} maxLength={120} onChange={event => { setPage(1); setSearch(event.target.value); }} /></label>
-        <button className={button + ' bg-velora-gold text-[#151515]'} disabled={busy} onClick={() => { setCreating(true); setEditing(false); setGuest(null); setError(''); }}>{t('Tambah tamu', 'Add guest')} <span aria-hidden="true">+</span></button>
+  return <section className="staff-page">
+    <div className="staff-page-pane staff-guest-table-panel">
+      <div className="staff-guest-toolbar">
+        <div className="staff-pane-heading"><h2>{t('Direktori tamu', 'Guest directory')}</h2>
+          <p>{t('Cari dan kelola data tamu dalam tabel.', 'Search and manage guest records in the table.')}</p></div>
+        <button type="button" className="staff-action-primary" onClick={() => open({ kind: 'create' })}>{t('Tambah tamu', 'Add guest')} <span aria-hidden="true">+</span></button>
+      </div>
+      <div className="staff-guest-filter">
+        <label className="grid gap-1">{t('Cari awalan nama', 'Search name prefix')}
+          <input className={field} value={search} maxLength={120} placeholder={t('Masukkan nama tamu', 'Enter guest name')}
+            onChange={event => { setPage(1); setSearch(event.target.value); }} />
+        </label>
+        {!loading && !listError && <span>{t('Total', 'Total')} {total} {t('tamu', 'guests')}</span>}
       </div>
       {loading && <p role="status">{t('Memuat tamu…', 'Loading guests…')}</p>}
-      {!loading && rows.length === 0 && <div className="staff-empty-state staff-empty-compact" role="status"><span className="staff-empty-icon" aria-hidden="true">01</span><div><h3>{t('Belum ada tamu yang cocok', 'No matching guests')}</h3><p>{t('Data tamu baru akan muncul setelah dicatat.', 'Guest records will appear here once added.')}</p></div></div>}
-      {!loading && rows.length > 0 && <ul className="divide-y divide-velora-border">
-        {rows.map(row => <li key={row.id} className="py-2">
-          <button className="min-h-11 w-full rounded-lg px-2 text-left hover:bg-velora-surface-raised" aria-pressed={selectedId === row.id} onClick={() => setSelectedId(row.id)}>
-            <strong>{row.fullName}</strong><span className="block text-sm text-velora-muted">{new Intl.DateTimeFormat(english ? 'en-ID' : 'id-ID', { dateStyle: 'medium' }).format(new Date(row.updatedAt))}</span>
-          </button>
-        </li>)}
-      </ul>}
-      {pages > 1 && <div className="flex items-center gap-2"><button className={button} disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}>{t('Sebelumnya', 'Previous')}</button><span>{page} / {pages}</span><button className={button} disabled={page >= pages || loading} onClick={() => setPage(value => value + 1)}>{t('Berikutnya', 'Next')}</button></div>}
+      {listError && <p role="alert">{listError} {' '}<button className={button} onClick={() => setRevision(value => value + 1)}>{t('Coba lagi', 'Retry')}</button></p>}
+      {notice && <p className="staff-guest-notice" role="status">{notice}</p>}
+      {!loading && !listError && rows.length === 0 && <p className="staff-guest-empty" role="status">{t('Belum ada tamu yang cocok.', 'No matching guests.')}</p>}
+      {!loading && !listError && rows.length > 0 && <div className="staff-guest-table-scroll" role="region"
+        aria-label={t('Tabel tamu', 'Guest table')} tabIndex={0}>
+        <table className="staff-guest-table">
+          <thead><tr><th scope="col">{t('Nama tamu', 'Guest name')}</th><th scope="col">Email</th>
+            <th scope="col">{t('Telepon', 'Phone')}</th><th scope="col">{t('Terakhir diubah', 'Last updated')}</th>
+            <th scope="col">{t('Aksi', 'Actions')}</th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.id}>
+            <th scope="row"><button className="staff-guest-name" type="button" onClick={() => open({ kind: 'detail', row })}
+              aria-label={t('Lihat detail ', 'View details for ') + row.fullName}>{row.fullName}</button></th>
+            <td>{row.email || '—'}</td><td>{row.phone || '—'}</td><td>{dateFormat.format(new Date(row.updatedAt))}</td>
+            <td><div className="staff-guest-actions">
+              <button className="staff-guest-action" type="button" onClick={() => open({ kind: 'edit', row })}
+                aria-label={t('Edit ', 'Edit ') + row.fullName}>{t('Edit', 'Edit')}</button>
+              {isAdmin && <button className="staff-guest-action staff-guest-delete" type="button" onClick={() => open({ kind: 'delete', row })}
+                aria-label={t('Hapus ', 'Remove ') + row.fullName}>{t('Hapus', 'Delete')}</button>}
+            </div></td>
+          </tr>)}</tbody>
+        </table>
+      </div>}
+      {pages > 1 && <nav className="staff-guest-pagination" aria-label={t('Halaman tamu', 'Guest pages')}>
+        <button className={button} disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}>{t('Sebelumnya', 'Previous')}</button>
+        <span>{page} / {pages}</span>
+        <button className={button} disabled={page >= pages || loading} onClick={() => setPage(value => value + 1)}>{t('Berikutnya', 'Next')}</button>
+      </nav>}
     </div>
-    <div className="staff-page-pane staff-guest-detail space-y-4">
-      <div className="staff-pane-heading"><p className="staff-eyebrow">{t('RINGKASAN PROFIL', 'PROFILE OVERVIEW')}</p><h2>{creating ? t('Tamu baru', 'New guest') : editing ? t('Edit tamu', 'Edit guest') : guest?.fullName ?? t('Detail tamu', 'Guest details')}</h2><p>{creating ? t('Catat informasi kontak tamu.', 'Record the guest’s contact details.') : editing ? t('Perbarui informasi kontak yang tercatat.', 'Update the recorded contact information.') : t('Informasi kontak dan riwayat reservasi.', 'Contact information and reservation history.')}</p></div>
-      {notice && <p role="status">{notice}</p>}
-      {error && <p role="alert">{error}</p>}
-      {creating ? <><h2 className="font-heading text-xl">{t('Tambah data tamu', 'Add guest details')}</h2>{form(true)}</> : editing ? <><h2 className="font-heading text-xl">{t('Edit data tamu', 'Edit guest details')}</h2>{form(false)}</> : detailLoading ? <p role="status">{t('Memuat detail…', 'Loading details…')}</p> : guest ? <>
-        <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-heading text-xl">{guest.fullName}</h2><p>{guest.email || t('Email tidak dicatat', 'No email recorded')} · {guest.phone || t('Telepon tidak dicatat', 'No phone recorded')}</p></div><div className="flex flex-wrap gap-2"><button className={button} disabled={busy} onClick={() => { setEditing(true); setCreating(false); setError(''); }}>{t('Edit', 'Edit')}</button>{isAdmin && <button className={button} disabled={busy} onClick={() => void anonymize()}>{t('Anonimkan', 'Anonymize')}</button>}</div></div>
-        <section><h3 className="font-semibold">{t('Riwayat reservasi terbaru', 'Recent reservation history')}</h3>{guest.reservationByGuest.length ? <ul className="mt-2 divide-y divide-velora-border">{guest.reservationByGuest.map(item => <li className="flex flex-wrap justify-between gap-2 py-2" key={item.id}><span>{item.bookingCode} · {item.status.replaceAll('_', ' ')}</span><span>{item.checkInDate} – {item.checkOutDate}</span></li>)}</ul> : <p className="mt-2 text-sm text-velora-muted">{t('Belum ada riwayat reservasi.', 'No reservation history.')}</p>}</section>
-      </> : <p>{t('Pilih tamu untuk melihat detail.', 'Select a guest to view details.')}</p>}
-    </div>
+    {dialog && <GuestDialog key={dialog.kind + (dialog.kind === 'create' ? '' : dialog.row.id)}
+      title={dialogTitle} onClose={close} busy={busy} t={t}>
+      {(dialog.kind === 'create' || dialog.kind === 'edit') && <form className="staff-guest-form" onSubmit={save}>
+        <label>{t('Nama lengkap', 'Full name')}<input className={field} name="fullName" maxLength={120} defaultValue={formRow?.fullName ?? ''} required disabled={busy} /></label>
+        <label>Email<input className={field} name="email" type="email" maxLength={254} defaultValue={formRow?.email ?? ''} disabled={busy} /></label>
+        <label>{t('Nomor telepon', 'Phone number')}<input className={field} name="phone" type="tel" maxLength={32} defaultValue={formRow?.phone ?? ''} disabled={busy} /></label>
+        {actionError && <p role="alert">{actionError}</p>}
+        <div className="staff-guest-dialog-actions">
+          <button type="button" className={button} disabled={busy} onClick={close}>{t('Batal', 'Cancel')}</button>
+          <button className="staff-action-primary" disabled={busy}>{busy ? t('Menyimpan…', 'Saving…') : t('Simpan', 'Save')}</button>
+        </div>
+      </form>}
+      {dialog.kind === 'detail' && <GuestHistory id={dialog.row.id} t={t} />}
+      {dialog.kind === 'delete' && <div className="staff-guest-form">
+        <p>{t('Nama dan kontak', 'The name and contact details of')} <strong>{dialog.row.fullName}</strong> {t('akan dianonimkan. Tindakan ini hanya tersedia jika belum ada riwayat reservasi.', 'will be anonymized. This is available only when there is no reservation history.')}</p>
+        {actionError && <p role="alert">{actionError}</p>}
+        <div className="staff-guest-dialog-actions">
+          <button type="button" className={button} disabled={busy} onClick={close}>{t('Batal', 'Cancel')}</button>
+          <button type="button" className="staff-guest-confirm-delete" disabled={busy} onClick={() => void remove(dialog.row)}>
+            {busy ? t('Menghapus…', 'Removing…') : t('Hapus data', 'Remove data')}</button>
+        </div>
+      </div>}
+    </GuestDialog>}
   </section>;
 }

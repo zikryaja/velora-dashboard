@@ -21,6 +21,12 @@ const columns: Record<Exclude<ReportKind, 'room-performance'>, [string, string, 
   bookings: [['date', 'Tanggal', 'Date'], ['bookingsCreated', 'Booking baru', 'New bookings'], ['guestsBooked', 'Tamu', 'Guests'], ['cancellations', 'Batal', 'Cancelled'], ['noShows', 'No-show', 'No-shows']],
 };
 
+function DownloadIcon() {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" />
+  </svg>;
+}
+
 export function Reports({ english }: { english: boolean }) {
   const t = (id: string, en: string) => english ? en : id;
   const today = hotelToday();
@@ -81,12 +87,13 @@ export function Reports({ english }: { english: boolean }) {
   const exportable = kind !== 'room-performance';
 
   return <section className="staff-page staff-page-reports" aria-labelledby="reports-title">
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="staff-report-header">
       <div><h2 id="reports-title" className="font-heading text-xl">{t('Laporan operasional', 'Operational reports')}</h2>
         {report?.meta && <p className="text-sm text-velora-muted">{report.meta.start} – {report.meta.end}{report.meta.timezone ? ` · ${report.meta.timezone}` : ''}</p>}</div>
-      <div className="flex flex-wrap gap-2">
-        {exportable && <><a className={button} href={exportHref('pdf')} download>{t('Unduh PDF', 'Download PDF')}</a><a className={button} href={exportHref('xlsx')} download>{t('Unduh Excel', 'Download Excel')}</a></>}
-      </div>
+      {exportable && <div className="staff-report-exports" role="group" aria-label={t('Unduh laporan', 'Download report')}>
+        <a className="staff-report-export" href={exportHref('pdf')} download><DownloadIcon />{t('Unduh PDF', 'Download PDF')}</a>
+        <a className="staff-report-export" href={exportHref('xlsx')} download><DownloadIcon />{t('Unduh Excel', 'Download Excel')}</a>
+      </div>}
     </div>
     <form className="flex flex-wrap items-end gap-3" onSubmit={apply}>
       <label className="grid gap-1">{t('Jenis laporan', 'Report type')}<select className={field} value={kind} onChange={event => setKind(event.target.value as ReportKind)}>

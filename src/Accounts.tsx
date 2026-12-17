@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 const roles = ['ADMIN', 'MANAGER', 'RECEPTIONIST'] as const;
 type Role = typeof roles[number];
 type Account = { id: string; displayName: string; username: string; email: string; role: Role; active: boolean };
+type PasswordRequest = { account: Account; createdAt: string };
 const control = 'min-h-11 rounded-lg border border-velora-border bg-velora-surface px-3 disabled:opacity-50';
 
 export function Accounts({ english }: { english: boolean }) {
@@ -16,6 +17,9 @@ export function Accounts({ english }: { english: boolean }) {
   const [message, setMessage] = useState('');
   const [target, setTarget] = useState<Account | null>(null);
   const [resetTarget, setResetTarget] = useState<Account | null>(null);
+  const [requests, setRequests] = useState<PasswordRequest[]>([]);
+  const [requestState, setRequestState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const resetForm = useRef<HTMLFormElement>(null);
   const roleLabel = (role: Role) => role === 'RECEPTIONIST' ? t('Resepsionis', 'Receptionist') : role === 'ADMIN' ? 'Admin' : 'Manager';
 
   useEffect(() => {
@@ -37,6 +41,22 @@ export function Accounts({ english }: { english: boolean }) {
     void load();
     return () => controller.abort();
   }, [page, revision]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setRequestState('loading');
+    void fetch('/api/v1/users/password-requests', { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const result = await response.json();
+        if (!controller.signal.aborted) { setRequests(result.data); setRequestState('ready'); }
+      }).catch(() => { if (!controller.signal.aborted) setRequestState('failed'); });
+    return () => controller.abort();
+  }, [revision]);
+
+  useEffect(() => {
+    if (resetTarget) resetForm.current?.querySelector('input')?.focus();
+  }, [resetTarget]);
 
   async function save(method: string, id?: string, data?: object) {
     if (busy) return false;
@@ -72,6 +92,22 @@ export function Accounts({ english }: { english: boolean }) {
 
   return (
     <section className="staff-page staff-page-accounts">
+      <div className="staff-page-pane staff-password-requests">
+        <div className="staff-pane-heading">
+          <h2>{t('Permintaan reset kata sandi', 'Password reset requests')}</h2>
+          <p>{t('Verifikasi identitas staf sebelum mengatur kata sandi sementara.', 'Verify the staff member’s identity before setting a temporary password.')}</p>
+        </div>
+        {requestState === 'loading' && <p role="status">{t('Memuat permintaan…', 'Loading requests…')}</p>}
+        {requestState === 'failed' && <p role="alert">{t('Permintaan gagal dimuat.', 'Could not load requests.')} <button className={control} onClick={() => setRevision(value => value + 1)}>{t('Coba lagi', 'Retry')}</button></p>}
+        {requestState === 'ready' && !requests.length && <p role="status">{t('Tidak ada permintaan reset yang menunggu.', 'No pending reset requests.')}</p>}
+        {requestState === 'ready' && requests.length > 0 && <ul className="staff-account-list divide-y divide-velora-border">
+          {requests.map(({ account, createdAt }) => <li key={account.id} className="staff-account-row flex flex-wrap items-center justify-between gap-2 py-3">
+            <div><strong>{account.displayName}</strong><p className="text-sm">{account.username} · {new Intl.DateTimeFormat(english ? 'en-GB' : 'id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(createdAt))}</p></div>
+            <button type="button" className={control} disabled={busy} onClick={() => { setResetTarget(account); setTarget(null); }}>{t('Reset kata sandi', 'Reset password')}</button>
+          </li>)}
+        </ul>}
+        <button type="button" className={control} disabled={requestState === 'loading'} onClick={() => setRevision(value => value + 1)}>{t('Perbarui daftar', 'Refresh requests')}</button>
+      </div>
       <div className="staff-page-pane staff-account-create">
         <div className="staff-pane-heading">
           <p className="staff-eyebrow">{t('AKSES STAF', 'STAFF ACCESS')}</p>
@@ -87,7 +123,7 @@ export function Accounts({ english }: { english: boolean }) {
         <button className={control + ' self-end bg-velora-gold text-[#151515]'} disabled={busy}>{t('Tambah akun', 'Add account')}</button>
         </form>
         {message && <p role="alert">{message}</p>}
-        {resetTarget && <form key={resetTarget.id} className="staff-inline-confirmation space-y-2" onSubmit={event => {
+        {resetTarget && <form ref={resetForm} key={resetTarget.id} className="staff-inline-confirmation space-y-2" onSubmit={event => {
           event.preventDefault();
           const password = new FormData(event.currentTarget).get('password');
           void save('POST', resetTarget.id + '/reset-password', { password });

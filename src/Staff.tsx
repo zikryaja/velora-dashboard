@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { RoomMaster } from './RoomMaster';
 import { Accounts } from './Accounts';
@@ -200,6 +200,45 @@ function readUser(response: Response): Promise<StaffUser> {
   });
 }
 
+function StaffContactDialog({ english, identifier, onClose }: { english: boolean; identifier: string; onClose: () => void }) {
+  const t = (id: string, en: string) => english ? en : id;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed' | 'rate'>('idle');
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => { if (element?.open) element.close(); };
+  }, []);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (state === 'sending') return;
+    const value = String(new FormData(event.currentTarget).get('identifier') ?? '').trim();
+    if (!value) return;
+    setState('sending');
+    try {
+      const response = await api('auth/request-support', { identifier: value });
+      setState(response.ok ? 'sent' : response.status === 429 ? 'rate' : 'failed');
+    } catch { setState('failed'); }
+  }
+
+  return <dialog ref={dialog} className="staff-contact-dialog" aria-labelledby="staff-contact-title" onClose={onClose}>
+    <div className="staff-contact-heading"><h2 id="staff-contact-title">{t('Hubungi admin', 'Contact admin')}</h2>
+      <button type="button" className="staff-contact-close" aria-label={t('Tutup', 'Close')} onClick={() => dialog.current?.close()}>×</button>
+    </div>
+    {state === 'sent' ? <div role="status"><p>{t('Jika akun terdaftar, permintaan reset akan diteruskan kepada admin hotel yang tersedia.', 'If the account is registered, the reset request will be forwarded to an available hotel administrator.')}</p>
+      <p>{t('Anda juga dapat menghubungi pengelola hotel secara langsung untuk verifikasi identitas.', 'You can also contact hotel management directly to verify your identity.')}</p>
+      <button className="staff-submit" type="button" onClick={() => dialog.current?.close()}>{t('Selesai', 'Done')}</button></div> : <>
+      <p>{t('Masukkan email atau username staf untuk meminta bantuan reset kata sandi.', 'Enter your staff email or username to request a password reset.')}</p>
+      <form className="staff-fields" onSubmit={send}>
+        <label>{t('Email atau username', 'Email or username')}<input name="identifier" defaultValue={identifier} autoComplete="username" maxLength={254} required autoFocus /></label>
+        {(state === 'failed' || state === 'rate') && <p role="alert">{state === 'rate' ? t('Terlalu banyak permintaan. Coba lagi sebentar.', 'Too many requests. Try again shortly.') : t('Permintaan gagal dikirim. Coba lagi.', 'Could not send the request. Try again.')}</p>}
+        <button className="staff-submit" disabled={state === 'sending'}>{state === 'sending' ? t('Mengirim…', 'Sending…') : t('Kirim permintaan', 'Send request')}</button>
+      </form>
+    </>}
+  </dialog>;
+}
+
 function Brand() {
   return <div className="staff-brand">
     <svg className="staff-brand-mark" viewBox="0 0 48 56" aria-hidden="true">
@@ -282,6 +321,8 @@ export function Staff({ english, preferences }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<'invalid' | 'rate' | 'unavailable' | null>(null);
   const [visible, setVisible] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contactIdentifier, setContactIdentifier] = useState('');
   const [view, setView] = useState<StaffView>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try { return localStorage.getItem(sidebarStorageKey) !== 'expanded'; }
@@ -433,10 +474,14 @@ export function Staff({ english, preferences }: Props) {
             <form className="staff-fields" onSubmit={signIn}>
               <label><span className="staff-field-label">{t('Email atau Username', 'Email or username')}</span><span className="staff-input-shell"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg><input name="identifier" placeholder={t('Email atau Username', 'Email or username')} autoComplete="username" required maxLength={254} /></span></label>
               <label><span className="staff-field-label">{t('Kata sandi', 'Password')}</span><span className="staff-password"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg><input name="password" placeholder={t('Kata sandi', 'Password')} type={visible ? 'text' : 'password'} autoComplete="current-password" required maxLength={128} /><button type="button" aria-label={visible ? t('Sembunyikan kata sandi', 'Hide password') : t('Tampilkan kata sandi', 'Show password')} aria-pressed={visible} onClick={() => setVisible(!visible)}><svg viewBox="0 0 24 24" aria-hidden="true">{visible ? <><path d="M3 3 21 21" /><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" /><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c5 0 8.5 4.2 9.5 7-.4 1.2-1.3 2.6-2.6 3.8" /><path d="M6.2 6.2C4.2 7.5 3 9.5 2.5 12c1 2.8 4.5 7 9.5 7 1 0 2-.2 2.9-.5" /></> : <><path d="M2.5 12s3.5-7 9.5-7 9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" /><circle cx="12" cy="12" r="3" /></>}</svg></button></span></label>
-              <div className="staff-login-options"><label className="staff-remember"><input name="rememberMe" type="checkbox" />{t('Ingat saya', 'Remember me')}</label><p>{t('Lupa kata sandi?', 'Forgot password?')} <span>{t('Hubungi admin', 'Contact admin')}</span></p></div>
+              <div className="staff-login-options"><label className="staff-remember"><input name="rememberMe" type="checkbox" />{t('Ingat saya', 'Remember me')}</label><p>{t('Lupa kata sandi?', 'Forgot password?')} <button type="button" aria-haspopup="dialog" onClick={event => {
+                setContactIdentifier(event.currentTarget.form ? String(new FormData(event.currentTarget.form).get('identifier') ?? '') : '');
+                setContactOpen(true);
+              }}>{t('Hubungi admin', 'Contact admin')}</button></p></div>
               <button className="staff-submit" disabled={busy}>{busy ? t('Memproses…', 'Signing in…') : t('Masuk →', 'Sign in →')}</button>
               {error && <p role="alert">{errors[error]}</p>}
             </form>
+            {contactOpen && <StaffContactDialog english={english} identifier={contactIdentifier} onClose={() => setContactOpen(false)} />}
             <div className="staff-login-divider"><span>{t('atau', 'or')}</span></div>
             <a className="staff-return" href={import.meta.env.VITE_PUBLIC_SITE_URL || 'http://localhost:5174'}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z" /><path d="M9 21v-7h6v7M7 10h.01M12 10h.01M17 10h.01" /></svg>{t('Kembali ke Website', 'Back to website')}</a>
           </div>

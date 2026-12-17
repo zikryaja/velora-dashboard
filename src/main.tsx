@@ -17,6 +17,7 @@ import './admin-dashboard.css';
 import './velora-luxe.css';
 import './room-thumbnails.css';
 import './staff-sidebar.css';
+import './guest-table.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing application root');

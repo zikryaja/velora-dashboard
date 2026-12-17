@@ -108,11 +108,15 @@ export function Facilities({ english }: { english: boolean }) {
     </form>}
     {confirming && <div className="flex flex-wrap items-center gap-2" role="group"><p>{t(`Nonaktifkan ${confirming.nameId}?`, `Deactivate ${confirming.nameEn}?`)}</p><button className={button} disabled={busy} onClick={() => void deactivate()}>{t('Ya, nonaktifkan', 'Deactivate')}</button><button className={button} disabled={busy} onClick={() => setConfirming(null)}>{t('Batal', 'Cancel')}</button></div>}
     {!loading && rows.length === 0 && <div className="staff-empty-state" role="status"><span className="staff-empty-icon" aria-hidden="true">✳</span><div><p className="staff-eyebrow">{t('KONTEN WEBSITE', 'WEBSITE CONTENT')}</p><h2>{t('Belum ada fasilitas', 'No facilities yet')}</h2><p>{t('Tambahkan fasilitas hotel saat informasinya siap ditampilkan kepada calon tamu.', 'Add hotel facilities when their information is ready to show prospective guests.')}</p></div></div>}
-    {!loading && rows.length > 0 && <ul className="staff-facility-list grid gap-3 md:grid-cols-2">{rows.map(row => <li className="staff-facility-card rounded-xl border border-velora-border p-3" key={row.id}>
-      {row.mediaId && <img className="mb-3 aspect-[16/9] w-full rounded-lg object-cover" src={`/api/v1/media/${encodeURIComponent(row.mediaId)}`} alt={english ? row.nameEn : row.nameId} loading="lazy" />}
-      <h3 className="font-heading text-lg">{english ? row.nameEn : row.nameId}</h3><p className="text-sm text-velora-muted">{english ? row.descriptionEn : row.descriptionId}</p>
-      <p className="mt-2 text-xs">{row.published ? t('Terbit', 'Published') : t('Draf', 'Draft')} · #{row.position}</p>
-      <div className="mt-2 flex gap-2"><button className={button} disabled={busy} onClick={() => { setEditing(row); setConfirming(null); setError(''); }}>{t('Edit', 'Edit')}</button><button className={button} disabled={busy} onClick={() => { setConfirming(row); setEditing(null); setError(''); }}>{t('Nonaktifkan', 'Deactivate')}</button></div>
+    {!loading && rows.length > 0 && <ul className="staff-facility-list">{rows.map(row => <li className="staff-facility-row" key={row.id}>
+      {row.mediaId ? <img className="staff-facility-thumb" src={`/api/v1/media/${encodeURIComponent(row.mediaId)}`} alt="" loading="lazy" />
+        : <span className="staff-facility-thumb staff-facility-no-photo" aria-hidden="true">—</span>}
+      <div className="staff-facility-info">
+        <h3>{english ? row.nameEn : row.nameId}</h3>
+        <p className="staff-facility-description">{english ? row.descriptionEn : row.descriptionId}</p>
+        <p className="staff-facility-meta">{row.published ? t('Terbit', 'Published') : t('Draf', 'Draft')} · {t('Urutan', 'Position')} {row.position}</p>
+      </div>
+      <div className="staff-facility-actions"><button className="staff-facility-action" disabled={busy} onClick={() => { setEditing(row); setConfirming(null); setError(''); }}>{t('Edit', 'Edit')}</button><button className="staff-facility-action" disabled={busy} onClick={() => { setConfirming(row); setEditing(null); setError(''); }}>{t('Nonaktifkan', 'Deactivate')}</button></div>
     </li>)}</ul>}
     {pages > 1 && <div className="flex items-center gap-2"><button className={button} disabled={page <= 1 || busy} onClick={() => setPage(value => value - 1)}>{t('Sebelumnya', 'Previous')}</button><span>{page} / {pages}</span><button className={button} disabled={page >= pages || busy} onClick={() => setPage(value => value + 1)}>{t('Berikutnya', 'Next')}</button></div>}
   </section>;
